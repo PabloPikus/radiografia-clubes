@@ -1,6 +1,9 @@
 'use strict';
 /* Radiografía de clubes · arranque, acceso con código, datos, búsqueda, instalación y eventos. */
 
+/* versión de esta página: sirve para avisar solo cuando hay una más nueva */
+const APPV=((document.currentScript||{}).src||'').split('v=')[1]||'';
+
 /* ---------- capas: hoja, buscador y modo reunión (el botón «atrás» del celular las cierra) ---------- */
 const OV=[];let ovSkip=false;
 function pushOv(k){if(OV.includes(k))return;OV.push(k);if(PWA)history.pushState({ov:1},'')}
@@ -83,8 +86,7 @@ async function install(){if(bip){const e=bip;bip=null;e.prompt();return}
  const code=LS.get('code','');if(IOS){try{history.replaceState(history.state,'','#codigo='+code)}catch(e){}
   openSheet(`<ol class="steps"><li><span>Tocá <b>Compartir</b> ${ico('share',21)} en la barra de Safari. Si abriste el enlace desde otra app, primero elegí «Abrir en Safari».</span></li><li><span>Elegí <b>Agregar a inicio</b>. Si aparece «Abrir como app web», dejalo activado.</span></li><li><span>Tocá <b>Agregar</b>. La app queda en tu pantalla de inicio, a pantalla completa y sin conexión.</span></li></ol><p class="muted small" style="margin-top:10px">Si al abrirla te pide el código, es <b style="color:var(--ink)">${esc(code)}</b>. Solo pasa la primera vez.</p><button class="btn" type="button" id="cpC" style="width:100%;margin-top:14px">${ico('copy',19)}Copiar el código</button>`,'Instalar en iPhone o iPad');$('#cpC').onclick=()=>copyText(code,'Código')}
  else openSheet(`<ol class="steps"><li><span>Abrí el menú del navegador (los tres puntos).</span></li><li><span>Elegí <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.</span></li><li><span>Confirmá. La app queda con su ícono, a pantalla completa y sin conexión.</span></li></ol>`,'Instalar la app')}
-function swInit(){if(!PWA||!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});let done=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||done)return;done=true;toast('Hay una versión nueva de la app.',['Actualizar',()=>location.reload()])});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+function swInit(){if(!PWA||!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;navigator.serviceWorker.addEventListener('message',e=>{const v=e.data&&e.data.v;if(v&&APPV&&v!==APPV)toast('Hay una versión nueva de la app.',['Actualizar',()=>location.reload()])});navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
 
 /* ---------- eventos ---------- */
 document.addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let x;

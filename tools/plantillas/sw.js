@@ -2,7 +2,7 @@
 const V='__VER__',APP='rc-app-'+V,FOTOS='rc-fotos',MAXF=140;
 const SHELL=__SHELL__;
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(APP);await c.addAll(SHELL.map(u=>new Request(u,{cache:'no-cache'})));await self.skipWaiting()})())});
-self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('rc-app-')&&k!==APP)await caches.delete(k);await self.clients.claim()})())});
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('rc-app-')&&k!==APP)await caches.delete(k);await self.clients.claim();for(const c of await self.clients.matchAll({type:'window'}))c.postMessage({v:V})})())});
 /* las páginas van primero a la red (así llega siempre la última versión) y, si no hay conexión, a la copia guardada */
 async function page(req){const c=await caches.open(APP);const saved=()=>c.match('./',{ignoreSearch:true});
  try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),3500);const r=await fetch(req.url,{signal:ctl.signal,cache:'no-cache'});clearTimeout(t);if(r.ok)return r;return (await saved())||r}catch(e){return (await saved())||Response.error()}}
