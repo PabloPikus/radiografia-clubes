@@ -42,6 +42,7 @@ svg{flex:none;display:block}
 .glab small{font:500 12px/1.2 var(--bd);color:var(--ac2)}
 .glab:hover{background:rgba(16,40,64,.92)}
 @media(max-width:999px){.glab{display:none}}
+@media(max-height:780px){.glab{font-size:15px;padding:4px 9px;border-radius:10px}.glab small{display:none}}
 .gtip{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(3,7,13,.92);border:1px solid var(--ln2);font:14px/1.25 var(--bd);color:var(--ink)}
 .gtip b{font:700 17px/1.1 var(--hd)}.gtip span{color:var(--mu);font-size:13px}
 
@@ -393,7 +394,7 @@ html[data-nav=back]::view-transition-new(page){animation-name:vl}
  body[data-v] #page>.gap{height:0}
  #view,body[data-g="1"] #view{min-height:100%;padding:18px var(--pad) 60px;border-radius:0;box-shadow:none;background:transparent}
  .grab{display:none}
- body[data-v=home] #page{left:0;right:auto;width:min(540px,44vw);background:linear-gradient(90deg,rgba(3,7,13,.86) 62%,rgba(3,7,13,0));border:0}
+ body[data-v=home] #page{scrollbar-width:none;left:0;right:auto;width:min(540px,44vw);background:linear-gradient(90deg,rgba(3,7,13,.86) 62%,rgba(3,7,13,0));border:0}
  body[data-v=home] #view{padding:5vh 30px 60px 4vw}
  body[data-w=wide] #page{width:min(1180px,78vw)}
  body[data-v=home] .ctl2{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-v=home] .ctl2 .ctile:last-child:nth-child(odd){grid-column:1/-1}body[data-v=home] .ctile{min-height:60px;padding:9px 14px}
