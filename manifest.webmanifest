@@ -1,0 +1,26 @@
+{
+  "id": "/radiografia-clubes/",
+  "name": "Radiografía de clubes",
+  "short_name": "Clubes",
+  "description": "Radiografía rápida y completa de los clubes de fútbol de Sudamérica, para llegar preparado a cada reunión.",
+  "lang": "es-AR",
+  "dir": "ltr",
+  "start_url": "./#inicio",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#03070D",
+  "theme_color": "#03070D",
+  "categories": ["sports", "business"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Radar de oportunidades", "short_name": "Radar", "url": "./#radar", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Buscar jugadores", "short_name": "Jugadores", "url": "./#jugadores", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Agenda y reuniones", "short_name": "Agenda", "url": "./#agenda", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mi lista", "short_name": "Mi lista", "url": "./#lista", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

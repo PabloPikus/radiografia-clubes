@@ -1,2 +1,34 @@
-# radiografia-clubes
-Radiografía de clubes: app instalable para celular, tablet y computadora
+# Radiografía de clubes
+
+App instalable (celular, tablet y computadora) con la radiografía de 260 clubes de fútbol de Argentina, Brasil, Chile, Colombia, Paraguay, Uruguay y Venezuela.
+
+**Abrirla:** https://pablopikus.github.io/radiografia-clubes/ (pide un código de acceso).
+
+## Cómo se instala
+
+- **iPhone o iPad:** abrir el enlace en Safari, tocar Compartir y elegir «Agregar a inicio».
+- **Android:** abrir el enlace en Chrome y tocar «Instalar app».
+- **Computadora:** abrir el enlace en Chrome o Edge y tocar el ícono de instalar en la barra de direcciones.
+
+## Cómo está armada
+
+| Carpeta | Qué tiene |
+|---|---|
+| `index.html`, `sw.js` | Generados por `node tools/armar.mjs` a partir de `tools/plantillas/` |
+| `css/`, `js/` | La app, sin librerías de interfaz ni paso de compilación |
+| `data/` | Los datos, cifrados (AES-GCM; la clave sale del código de acceso) |
+| `vendor/` | globe.gl 2.46.2 y fflate 0.8.2 |
+| `geo/`, `img/`, `fonts/`, `icons/` | Mapa, texturas de la Tierra, Barlow e íconos |
+| `tools/publicar.mjs` | Valida, comprime y cifra los datos nuevos |
+
+El código de acceso y los datos sin cifrar no se guardan en este repositorio.
+
+## Actualización
+
+Cada semana, tareas programadas de Claude investigan los clubes y guardan el resultado en la base privada de la app. Otra tarea pasa esos datos a `data/` con `tools/publicar.mjs`. La app instalada revisa `data/version.json` al abrirse y baja solo lo que cambió.
+
+Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node tools/armar.mjs` antes de subir: así los celulares reciben la versión nueva.
+
+## Créditos
+
+Planteles e historial: Wikipedia (CC BY-SA 4.0). Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografía: Barlow (OFL). Las insignias son creaciones propias con los colores de cada club, no los escudos oficiales.

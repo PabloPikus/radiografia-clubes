@@ -1,0 +1,15 @@
+{
+ "sal": "AKMtAQMuH4DJXtKfTIzwBA==",
+ "vueltas": 600000,
+ "prueba": "FwP8VMOgZCF16TnFSsXB9wOLt8jrjhBJ5VIEdq2+",
+ "base": {
+  "v": "49c0dddf55d9",
+  "at": "2026-12-22",
+  "kb": 198
+ },
+ "live": {
+  "v": "7843623cb0fe",
+  "at": 1797915200000,
+  "kb": 350
+ }
+}

@@ -1,0 +1,148 @@
+'use strict';
+/* Radiografía de clubes · cruza la base, la actualización semanal, el perfil ampliado y los planteles. */
+const C_=cc=>S.meta.countries[cc], D_=id=>S.meta.divs[id];
+const LV=c=>(c&&S.live[c.id]&&S.live[c.id].data)||{};
+const PF=c=>(c&&S.perfil[c.id]&&S.perfil[c.id].data)||{};
+const EN=c=>(c&&S.enr.c[c.id])||{};
+const at=c=>S.live[c.id]?+S.live[c.id].at:0, pat=c=>S.perfil[c.id]?+S.perfil[c.id].at:0;
+const GRP=[{id:'br',cc:'BR',t:'Brasil',s:'Série A y Série B',dia:'miércoles'},{id:'cl',cc:'CL',t:'Chile',s:'Primera y Ascenso',dia:'jueves'},{id:'uy',cc:'UY',t:'Uruguay',s:'Primera y Segunda',dia:'viernes'},{id:'co',cc:'CO',t:'Colombia',s:'Liga y Torneo DIMAYOR',dia:'sábado'},{id:'py',cc:'PY',t:'Paraguay',s:'Primera e Intermedia',dia:'domingo'},{id:'ve',cc:'VE',t:'Venezuela',s:'FUTVE y FUTVE 2',dia:'domingo'},{id:'ar1',cc:'AR',t:'Argentina',s:'Liga Profesional',dia:'lunes'},{id:'ar2',cc:'AR',t:'Argentina',s:'Primera Nacional',dia:'martes'}];
+const inGrp=(g,c)=>c.c===g.cc&&(g.id==='ar1'?c.dv==='ar1':g.id==='ar2'?c.dv==='ar2':true);
+const inCup=(c,k)=>arr(C_(c.c)[k]).includes(c.id);
+const verD=c=>isoToDmy((c&&C_(c.c).verified)||S.meta.verified);
+
+/* conducción vigente: primero lo semanal, después la base */
+function curC(c){const L=LV(c);const f=(a,b)=>str(a)||str(b)||'';const no=/^(sin\s|vacante|cargo vacante|a (definir|confirmar)|por (definir|confirmar)|no (se |hay|figura|ten))/i;
+ const P=f(L.presidente,c.pres),T=f(L.dt,c.dt),M=f(L.director_deportivo,c.mgr);
+ return {presT:P,dtT:T,mgrT:M,pres:no.test(P)?'':lead(P)[0],dt:no.test(T)?'':lead(T)[0],mgr:no.test(M)?'':lead(M)[0]}}
+const reVac=/^(vacante|cargo vacante|sin\s|a (definir|confirmar)|por (definir|confirmar)|no (hay|se encontr))/i;
+/* fechas DD/MM/AAAA que aparecen en un texto */
+const datesIn=s=>[...String(s||'').matchAll(/(\d{1,2})\/(\d{1,2})\/(20\d\d)/g)].map(m=>`${m[3]}-${pad2(m[2])}-${pad2(m[1])}`);
+function dtState(c){const T=curC(c).dtT;if(!T||reVac.test(T))return {k:'vac',t:'Cargo vacante o sin confirmar'};
+ if(/^[^(]*\((?:[^)]{0,26})?interin/i.test(T)&&!/confirmad|ratific|oficializ|efectiviz|contin[úu]a|sigui[óo] al frente/i.test(T))return {k:'int',t:'Interino'};
+ const H=T.slice(0,190),chg=/reemplaz|en lugar de|tras la salida|\bllega|vuelve|volvi[óo]/i.test(T);
+ const stay=/renov[óo]|ratific/i.test(T)&&!/reemplaz|en lugar de/i.test(T);if(!stay)for(const m of H.matchAll(/((?:no (?:estaba|fue|se)|sin(?: \w+)?)\s+)?(asumi[óo]|presentad[oa]|anunciad[oa]|oficializad[oa]|confirmad[oa]|desde|designad[oa]|contratad[oa]|llega|llegó|volvió|firm[óo])([^.;)]{0,60}?)(\d{1,2}\/\d{1,2}\/20\d\d)/gi)){if(m[1]||(/^confirmad/i.test(m[2])&&!chg))continue;const iso=dmyToIso(m[4]),d=daysTo(iso);if(d>=-80&&d<=20)return {k:'new',t:`Nuevo, desde el ${m[4]}`,iso}}
+ if(/(anunciad|presentad|designad|acordad|confirmad)[^.;)]{0,60}(para (la temporada )?2027|de 2026 para la)/i.test(H)&&(chg||/acordad|designad/i.test(H)))return {k:'new',t:'Nuevo para 2027',iso:'2026-12-01'};
+ if(/(no (hay|se encontr\w+|hallamos|vi|fue anunciad\w+)|sin) (un )?(ning[úu]n )?(anuncio|confirmaci|dato|novedad|reemplazo)|continuidad[^.]{0,60}\b(no|sin)\b|no seguir[íi]a|no estaba confirmad/i.test(T))return {k:'dud',t:'Continuidad sin confirmar'};
+ return {k:'ok',t:'Confirmado'}}
+
+/* juveniles en selecciones: la lista semanal manda y la base completa lo que falte */
+const SELRE=/(Argentina|Brasil|Chile|Uruguay|Colombia|Paraguay|Venezuela|Ecuador|Per[úu]|Bolivia)?[^,;(]*?(mayor|Sub-?\s?(\d\d))/i;
+function youth(c){if(c._y&&c._yr===S.rev)return c._y;const out=[],seen=new Set();
+ const add=(n,pos,sel,pais,note,live)=>{const k=norm(n).replace(/[^a-z ]/g,'').trim();if(!k||seen.has(k))return;seen.add(k);out.push({n,pos,sel,pais,note,live})};
+ const cut=s=>{const m=String(s).match(/^(.*?)\s*\((ARQ|DEF|MED|DEL|VOL|LAT)\)\s*$/i);return m?[m[1],m[2].toUpperCase()]:[String(s).replace(/\s*\(.*\)\s*$/,''),'']};
+ for(const x of arr(LV(c).juveniles_seleccion)){if(!x||!x.jugador)continue;const [n,p]=cut(x.jugador),t=str(x.seleccion),m=t.match(SELRE);
+  add(n,p,m?(m[3]?`Sub-${m[3]}`:'Mayor'):'Selección',(m&&m[1])||C_(c.c).name,t,true)}
+ for(const [k,s] of [['y20','Sub-20'],['y17','Sub-17']])for(const x of arr(c[k])){const [n,p]=cut(x);add(n,p,s,C_(c.c).name,C_(c.c)[k]||'',false)}
+ c._y=out;c._yr=S.rev;return out}
+const youthN=c=>youth(c).length;
+
+/* plantel (Wikipedia) → objetos */
+const ageOf=b=>{if(!b)return null;const [y,m,d]=b.split('-').map(Number);const t=new Date();let a=t.getFullYear()-y;if(m&&(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d)))a--;return a>13&&a<50?a:null};
+const conTxt=k=>{if(!k)return '';const [y,m]=k.split('-');return m?`${MES[+m-1]} ${y}`:y};
+const conDays=k=>{const [y,m]=k.split('-').map(Number);return Math.round((new Date(y,m||12,0)-Date.now())/864e5)};
+const plObj=(p,c,src)=>({n:p[0],pos:p[1],nat:p[2]||'',b:p[3]||'',con:p[4]||'',from:p[5]||'',no:p[6]||0,f:p[7]||'',form:p[8]||'',sel:p[9]||'',c:c.id,src});
+function squad(c){const q=EN(c).sq;return q?q.p.map(p=>plObj(p,c,'p')):[]}
+function squadStats(c){const P=squad(c);if(!P.length)return null;const ages=P.map(p=>ageOf(p.b)).filter(x=>x!=null);const home=C2N[c.c];
+ return {n:P.length,avg:ages.length>P.length*.5?ages.reduce((a,b)=>a+b,0)/ages.length:null,ext:P.filter(p=>p.nat).length>P.length*.7?P.filter(p=>p.nat&&p.nat!==home).length:null,
+  u23:ages.length>P.length*.5?ages.filter(a=>a<23).length:null,can:P.some(p=>p.f.includes('F'))?P.filter(p=>p.f.includes('F')).length:null}}
+const clubAt=c=>EN(c).sq?isoToDmy(EN(c).sq.d):'';
+/* contratos que vencen: lo semanal primero, después la ficha del plantel */
+function expiring(c,days=400){const out=[],seen=new Set();
+ for(const x of arr(PF(c).contratos_por_vencer)){if(!x||!x.nombre)continue;const m=String(x.vence||'').match(/(\d{1,2})\/(20\d\d)/);const k=m?`${m[2]}-${pad2(m[1])}`:'';if(k&&(conDays(k)<-40||conDays(k)>days))continue;seen.add(norm(x.nombre));out.push({n:str(x.nombre),posT:str(x.posicion),con:k,note:str(x.nota),c:c.id,src:'s'})}
+ for(const p of squad(c)){if(!p.con||seen.has(norm(p.n)))continue;const d=conDays(p.con);if(d>=-20&&d<=days)out.push({...p,posT:POSN[p.pos]})}
+ return out.sort((a,b)=>(a.con||'9').localeCompare(b.con||'9')||a.n.localeCompare(b.n))}
+
+/* lista oficial de la FIFA */
+function fifaBan(c){const F=S.estado.fifa,l=F&&F.clubes?F.clubes[c.id]:EN(c).fifa;return Array.isArray(l)&&l.length?l.map(x=>({d:String(x).slice(0,10),ind:/L$/.test(String(x))})):null}
+const fifaAt=()=>{const F=S.estado.fifa;return F&&F.fecha?str(F.fecha):isoToDmy(S.enr.fifa_at||'')};
+
+/* resultados recientes */
+const formOf=c=>arr((LV(c).racha||{}).ultimos).map(x=>String(x).toUpperCase().charAt(0)).filter(x=>'GEP'.includes(x)).slice(-5);
+const formHTML=(f,big)=>big?`<span class="form" role="img" aria-label="Últimos partidos, el más reciente al final: ${f.map(x=>({G:'ganó',E:'empató',P:'perdió'}[x])).join(', ')}">${f.map(x=>`<span class="${x}" aria-hidden="true">${x}</span>`).join('')}</span>`:`<span class="fm" aria-hidden="true">${f.map(x=>`<i class="${x}"></i>`).join('')}</span>`;
+
+/* frase de la temporada */
+const PHRASE={ar1:'la tabla anual 2026 de la Liga Profesional',br1:'la Série A 2026',br2:'la Série B 2026',cl1:'la Liga de Primera 2026',cl2:'la Liga de Ascenso 2026',uy1:'la Tabla Anual 2026 del Uruguayo',uy2:'la Segunda División 2026',co1:'la reclasificación 2026 de la Liga DIMAYOR',co2:'la reclasificación 2026 del Torneo DIMAYOR',py1:'la tabla acumulada 2026 de la Copa de Primera',py2:'la División Intermedia 2026',ve1:'la tabla acumulada 2026 de la Liga FUTVE'};
+const zoneOf=s=>/^(Zona|Grupo)\b/.test(s.t)?s.t.replace(/\s*2026\s*$/,''):'';
+function seasonLine(c){const s=c.s26;if(!s)return '';const z=zoneOf(s);const z1=z.charAt(0).toLowerCase()+z.slice(1);const where=z?`${/^zona/i.test(z)?'la':'el'} ${/^zona/i.test(z)?z:z1} de la ${D_(c.dv).name} 2026`:PHRASE[c.dv]||s.t;
+ let t=`Terminó ${s.pos}.º de ${s.of} en ${where}, con ${s.pts} puntos (${s.g} ganados, ${s.e} empatados y ${s.p} perdidos).`;
+ const ded=3*s.g+s.e-s.pts;if(ded>0)t+=` La tabla le descuenta ${plural(ded,'punto','puntos')} por sanción.`;if(c.movTxt)t+=` ${c.movTxt}.`;return t}
+function clubTags(c){const t=[];
+ arr(c.hon).filter(h=>/2026/.test(h)&&/Campe[oó]n|Copa |Torneo|Supercopa|Paulista/.test(h)&&!/Subcampe|Finalista|Semifinal/.test(h)).slice(0,3).forEach(h=>t.push(['ok',h]));
+ arr(c.q27).forEach(q=>t.push(['cup',q]));
+ if(c.mov&&c.movTxt)t.push([c.mov==='up'?'ok':c.mov==='down'?'bad':'warn',c.movTxt]);
+ if(fifaBan(c))t.push(['warn','En la lista de inhibidos de la FIFA']);
+ return t.map(([k,v])=>`<span class="tag ${k}">${esc(v)}</span>`).join('')}
+function wikiURL(c){const w=c.w||(EN(c).w||{}).wp;const m=/^(es|pt|en):(.+)$/.exec(w||'');return m?`https://${m[1]}.wikipedia.org/wiki/${encodeURIComponent(m[2].replace(/ /g,'_'))}`:null}
+
+/* foto del estadio (Wikimedia Commons) */
+function photo(c){const f=EN(c).f;if(!f||!f[6])return null;const n=encodeURIComponent(f[0].replace(/ /g,'_')).replace(/'/g,'%27');const base='https://upload.wikimedia.org/wikipedia/commons/';
+ const u=w=>f[4]&&f[4]<=w?`${base}${f[6]}/${n}`:`${base}thumb/${f[6]}/${n}/${w}px-${n}`;
+ return {src:u(960),big:u(1280),page:`https://commons.wikimedia.org/wiki/File:${n}`,by:`${f[3]?f[3]+'. ':''}Foto: ${f[1]||'autor en Commons'}, ${f[2]}`,name:f[3]}}
+
+/* hora local del club */
+const TZ={AR:'America/Argentina/Buenos_Aires',UY:'America/Montevideo',CL:'America/Santiago',PY:'America/Asuncion',CO:'America/Bogota',VE:'America/Caracas',BR:'America/Sao_Paulo'};
+const TZBR={CE:'America/Fortaleza',Ceará:'America/Fortaleza',BA:'America/Bahia',Bahia:'America/Bahia',PE:'America/Recife',Pernambuco:'America/Recife',PA:'America/Belem',Pará:'America/Belem',AL:'America/Maceio',Alagoas:'America/Maceio',MT:'America/Cuiaba','Mato Grosso':'America/Cuiaba'};
+function localTime(c){try{return new Intl.DateTimeFormat('es-AR',{timeZone:(c.c==='BR'&&TZBR[c.reg])||TZ[c.c],hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){return ''}}
+/* aniversario */
+function aniv(c){if(!/^\d{4}-\d\d-\d\d$/.test(c.fund||''))return null;const [y,m,d]=c.fund.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);let n=new Date(t.getFullYear(),m-1,d);if(n<t)n=new Date(t.getFullYear()+1,m-1,d);return {iso:isoOf(n),days:Math.round((n-t)/864e5),age:n.getFullYear()-y,c}}
+
+/* agenda: base + actualización semanal */
+const upcoming=a=>(a.d2||a.d)>=todayISO();
+function agendaAll(){const ex=[];for(const g of GRP){const e=S.estado[g.id];if(!e)continue;for(const a of arr(e.agenda))if(a&&/^\d{4}-\d{2}-\d{2}$/.test(a.fecha||'')&&a.titulo)ex.push({d:a.fecha,t:str(a.titulo),w:str(a.detalle),c:g.cc})}
+ const seen=new Set();return [...S.meta.agenda,...ex].filter(upcoming).filter(a=>{const k=a.d+'|'+norm(a.t).slice(0,40);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.d.localeCompare(b.d))}
+
+/* ---------- radar: todo lo accionable, recalculado cuando cambian los datos ---------- */
+const NEED=[['arq','Arquero',/arquer|goleir|portero/],['cen','Defensor central',/central(?!ista)(?!es? de mediocampo)|zaguer/],['lat','Lateral',/lateral/],['def','Defensores',/defens/],['med','Mediocampista',/mediocamp|volante|enganche|creativ|mediocentro|mediapunta|medioc/],['ext','Extremo',/extremo|puntero|wing|por afuera|\bpuntas?\b/],['del','Delantero',/delanter|atacant|goleador|centrodelant|\bnueve\b/],['dt','Entrenador',/entrenador|t[ée]cnico|\bdt\b/]];
+const needKeys=t=>{const s=norm(t);const k=NEED.filter(n=>n[2].test(s)).map(n=>n[0]);if(k.includes('cen')||k.includes('lat'))return k.filter(x=>x!=='def'||/defensores/.test(s));return k};
+const MTYPE=['Confirmado','Negociación','Salida','Préstamo','Renovación'];
+let _R=null,_Rr=-1;
+function radar(){if(_R&&_Rr===S.rev)return _R;const R={needs:[],dts:[],votes:[],money:[],moves:[],news:[],bans:[],kids:[],ends:[]};
+ for(const c of S.clubs){const L=LV(c),A=at(c);
+  for(const t of arr(L.necesidades).map(str).filter(Boolean)){const k=needKeys(t);if(k.length===1&&k[0]==='dt')continue;R.needs.push({c,t,k,at:A})}
+  const st=dtState(c);if(st.k!=='ok')R.dts.push({c,...st,x:curC(c)});
+  const v=str(L.proximas_elecciones);if(v&&!/^(sin fecha|sin dato|no se|no hubo|no hay)|no se encontr[óo] elecci/i.test(v)&&!datesIn(v.slice(0,90)).some(d=>daysTo(d)<0&&daysTo(d)>-45)){const now=todayISO(),cd=[];
+   for(const m of v.matchAll(/(\d{1,2})\/(\d{1,2})\/(20\d\d)/g)){const k=`${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;if(k>=now)cd.push([m.index,k])}
+   for(const m of v.matchAll(new RegExp(`(${MESL.join('|')}|setiembre) (?:de |del )?(20\\d\\d)`,'gi'))){const i=m[1].toLowerCase()==='setiembre'?9:MESL.indexOf(m[1].toLowerCase())+1,k=`${m[2]}-${pad2(i)}`;if(k>=now.slice(0,7))cd.push([m.index,k])}
+   for(const m of v.matchAll(/(fines|mediados|principios|comienzos) de (20\d\d)/gi)){const k=`${m[2]}-${/fines/i.test(m[1])?'12':/mediados/i.test(m[1])?'06':'01'}`;if(k>=now.slice(0,7))cd.push([m.index,k])}
+   cd.sort((x,y)=>x[0]-y[0]);let k=cd.length?cd[0][1]:'';if(!k){const m=v.match(/\b(202[7-9]|203\d)\b/);if(m)k=m[1]+'-12~'}if(k)R.votes.push({c,k,t:v})}
+  const e=str(L.situacion_economica);if(e&&/deud|atras|inhib|concurso|embarg|quiebra|convocatoria de acreedores|judicial|pasivo|transfer ?ban|bloque|d[ée]ficit/i.test(e)){const f=e.split(/(?<=[.;])\s+/).filter(x=>/deud|atras|inhib|concurso|embarg|quiebra|acreedores|judicial|pasivo|transfer ?ban|bloque|d[ée]ficit/i.test(x)&&!/^no (se |hay|figura|hallamos|encontr)|\bno (hallamos|encontramos|se encontr|se hallaron|aparecen)|sin (deudas|informes|noticias|datos)/i.test(x));if(f.length)R.money.push({c,t:f.join(' ')})}
+  for(const t of arr(L.mercado).map(str).filter(Boolean)){const m=t.match(/^([^:]{3,16}):\s*(.*)$/s);const ty=m&&MTYPE.find(x=>norm(x)===norm(m[1]));const tx=ty?cap1(m[2]):t;R.moves.push({c,ty:ty||'Confirmado',t:tx,iso:datesIn(t).filter(d=>daysTo(d)<=0).sort().pop()||'',at:A})}
+  for(const n of arr(L.noticias)){if(!n||!n.titulo)continue;R.news.push({c,t:str(n.titulo),s:str(n.resumen),iso:dmyToIso(n.fecha)})}
+  const b=fifaBan(c);if(b)R.bans.push({c,l:b});
+  for(const y of youth(c))R.kids.push({...y,c});
+  for(const x of expiring(c))R.ends.push({...x,club:c})}
+ R.needs.sort((a,b)=>b.at-a.at);R.votes.sort((a,b)=>a.k.localeCompare(b.k));R.news.sort((a,b)=>b.iso.localeCompare(a.iso));R.moves.sort((a,b)=>b.iso.localeCompare(a.iso)||b.at-a.at);
+ const o={vac:0,int:1,new:2,dud:3};R.dts.sort((a,b)=>o[a.k]-o[b.k]||(b.iso||'').localeCompare(a.iso||'')||(a.c.dv.slice(-1)-b.c.dv.slice(-1)));
+ R.bans.sort((a,b)=>b.l.length-a.l.length);R.ends.sort((a,b)=>(a.con||'9').localeCompare(b.con||'9')||a.club.dv.slice(-1)-b.club.dv.slice(-1)||a.club.n.localeCompare(b.club.n));
+ _R=R;_Rr=S.rev;return R}
+
+/* ---------- índice de jugadores ---------- */
+let _P=null,_Pr=-1;
+function players(){if(_P&&_Pr===S.rev)return _P;const out=[],add=p=>{p.k=norm(p.n);p.i=out.length;out.push(p)};
+ for(const c of S.clubs){const have=new Set();const E=EN(c);
+  for(const p of squad(c)){have.add(norm(p.n));add(p)}
+  for(const p of arr(E.sq&&E.sq.o))if(!have.has(norm(p[0]))){have.add(norm(p[0]));add({n:p[0],pos:p[1],nat:p[2]||'',b:p[3]||'',con:p[4]||'',to:p[5]||'',from:'',no:0,f:'',form:'',sel:'',c:c.id,src:'o'})}
+  const Y=youth(c);
+  for(const y of Y){const k=norm(y.n);const q=out.slice(-have.size-1).find(x=>x.c===c.id&&x.k===k);if(q){if(!q.sel||/sub/i.test(q.sel))q.sel=y.sel==='Mayor'?'Mayor':y.sel;q.ys=y}else if(!have.has(k)){have.add(k);add({n:y.n,pos:Math.max(0,['ARQ','DEF','MED','DEL'].indexOf(y.pos)),np:!y.pos,nat:'',b:'',con:'',from:'',no:0,f:'',form:'',sel:y.sel,ys:y,c:c.id,src:'y'})}}
+  for(const p of arr(E.yj))if(!have.has(norm(p[0]))){have.add(norm(p[0]));add({n:p[0],pos:p[1],nat:p[2]||'',b:'',con:'',from:'',no:0,f:'F',form:'',sel:'',c:c.id,src:'j'})}
+  for(const x of arr(PF(c).promesas))if(x&&x.nombre&&!have.has(norm(x.nombre))){have.add(norm(x.nombre));const t=norm(x.posicion);add({n:str(x.nombre),pos:/arq|goleir/.test(t)?0:/def|lateral|zag|central/.test(t)?1:/del|atac|extrem|punta/.test(t)?3:2,nat:'',b:'',age:+x.edad||null,con:'',from:'',no:0,f:'F',form:'',sel:'',nota:str(x.nota),c:c.id,src:'r'})}}
+ _P=out;_Pr=S.rev;return out}
+const pAge=p=>p.age||ageOf(p.b);
+
+/* ---------- cambios desde la última visita ---------- */
+function trackChanges(){const prev=LS.get('snap',null),now={};for(const c of S.clubs){const K=curC(c);now[c.id]=[K.pres,K.dt]}
+ if(prev){const log=LS.get('chg',[]);const same=(a,b)=>{const A=norm(a).split(/\s+/),B=norm(b).split(/\s+/);return !a||!b||norm(a)===norm(b)||A.filter(x=>x.length>3&&B.includes(x)).length>0};let n=0;
+  for(const id in now){const p=prev[id];if(!p)continue;for(const [i,lab] of [[0,'presidente'],[1,'entrenador']])if(!same(p[i],now[id][i])){log.unshift({id,f:lab,a:p[i],b:now[id][i],t:Date.now()});n++}}
+  if(n)LS.set('chg',log.filter(x=>Date.now()-x.t<45*864e5).slice(0,60))}
+ LS.set('snap',now)}
+
+/* ---------- textos listos para compartir ---------- */
+function summary(c){const C=C_(c.c),d=D_(c.dv),s=c.s26,K=curC(c),L=LV(c),l=[`*${c.n}* (${C.name}, ${d.name})`];
+ if(K.pres)l.push(`Presidente: ${K.pres}`);if(K.dt)l.push(`Entrenador: ${K.dt}`);if(K.mgr)l.push(`Fútbol: ${K.mgr}`);
+ l.push(`2026: ${s.pos}.º de ${s.of} (${s.t}), ${s.pts} puntos`);if(c.movTxt)l.push(c.movTxt);if(arr(c.q27).length)l.push(`En 2027 juega: ${c.q27.join(', ')}`);
+ const f=formOf(c);if(f.length)l.push(`Últimos partidos: ${f.join(' ')}`);
+ const nd=arr(L.necesidades).map(str).filter(Boolean);if(nd.length)l.push(`Busca: ${nd.slice(0,4).join('; ')}`);
+ const y=youth(c);if(y.length)l.push(`Juveniles en selección: ${y.slice(0,6).map(x=>`${x.n} (${x.sel})`).join(', ')}`);
+ if(fifaBan(c))l.push(`Figura en la lista de inhibidos de la FIFA al ${fifaAt()}`);
+ const n=arr(L.noticias)[0];if(n&&n.titulo)l.push(`Última noticia: ${str(n.titulo)}${n.fecha?` (${str(n.fecha)})`:''}`);
+ l.push(`Radiografía de clubes, datos al ${at(c)?dmy(at(c)):verD(c)}`);return l.join('\n')}
