@@ -36,7 +36,8 @@ function ptrInit(){const p=$('#page'),r=$('#ptr');let y0=null,d=0;p.addEventList
  p.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;r.style.transition='transform .25s';if(d>150){buzz();r.style.transform='translateY(18px)';r.classList.add('go');await sync(true);r.classList.remove('go')}r.style.transform='';})}
 
 /* ---------- datos: carga con progreso, cifrado y novedades ---------- */
-const got={};const EXPECT={claude:3650000,pwa:3400000,archivo:1}[MODE]||3400000;
+const got={};const EXPECT=PWA?1690000:1890000;
+const GLOBE_JS=PWA?'vendor/globe.gl.min.js':'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js';
 function prog(k,n){got[k]=n;const s=Object.values(got).reduce((a,b)=>a+b,0),l=$('#loader');if(!l||l.hidden)return;$('#ldbar').style.width=Math.min(100,Math.max(3,s/EXPECT*100))+'%';$('#ldtxt').textContent=`Cargando: ${(s/1048576).toFixed(1).replace('.',',')} de ${(EXPECT/1048576).toFixed(1).replace('.',',')} MB`}
 async function getBuf(url,k,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error(url+' '+r.status);return readBuf(r,k)}
 async function readBuf(r,k){const rd=r.body&&r.body.getReader?r.body.getReader():null;if(!rd){const b=await r.arrayBuffer();prog(k,b.byteLength);return b}const parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;prog(k,n)}const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer}
@@ -137,6 +138,6 @@ async function start(hot){S.drafts=(hot&&hot.draft)||{};const H=window.claude&&w
  const tex=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return location.protocol==='file:'?'data:image/jpeg;base64,'+b64:URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))};
  await new Promise(r=>setTimeout(r,60));
  try{if(EMB&&EMB.world){$('#ldtxt').textContent='Preparando el globo';initGlobe(EMB.world,tex(EMB.earth),tex(EMB.topo))}
-  else{const [w,a,b]=await Promise.all([getBuf('geo/world.json','w'),getBuf('img/earth.jpg','e'),getBuf('img/topo.jpg','t'),typeof Globe==='function'?0:loadScript('vendor/globe.gl.min.js')]);const im=x=>URL.createObjectURL(new Blob([x],{type:'image/jpeg'}));initGlobe(js(w),im(a),im(b))}}
+  else{const [w,a,b]=await Promise.all([getBuf('geo/world.json','w'),getBuf('img/earth.jpg','e'),getBuf('img/topo.jpg','t'),typeof Globe==='function'?0:loadScript(GLOBE_JS)]);const im=x=>URL.createObjectURL(new Blob([x],{type:'image/jpeg'}));initGlobe(js(w),im(a),im(b))}}
  catch(e){console.error(e);gfail()}$('#loader').hidden=true}
 const H0=window.claude&&window.claude.hot;if(H0&&H0.ready)H0.ready(start);else start((H0&&H0.data)||{});

@@ -77,7 +77,7 @@ function wikiURL(c){const w=c.w||(EN(c).w||{}).wp;const m=/^(es|pt|en):(.+)$/.ex
 /* foto del estadio (Wikimedia Commons) */
 function photo(c){const f=EN(c).f;if(!f||!f[6])return null;const n=encodeURIComponent(f[0].replace(/ /g,'_')).replace(/'/g,'%27');const base='https://upload.wikimedia.org/wikipedia/commons/';
  const u=w=>f[4]&&f[4]<=w?`${base}${f[6]}/${n}`:`${base}thumb/${f[6]}/${n}/${w}px-${n}`;
- return {src:u(960),big:u(1280),page:`https://commons.wikimedia.org/wiki/File:${n}`,by:`${f[3]?f[3]+'. ':''}Foto: ${f[1]||'autor en Commons'}, ${f[2]}`,name:f[3]}}
+ const png=/\.png$/i.test(f[0]);return {src:u(png?500:960),big:u(png?960:1280),sw:png?500:960,bw:png?960:1280,page:`https://commons.wikimedia.org/wiki/File:${n}`,by:`${f[3]?f[3]+'. ':''}Foto: ${f[1]||'autor en Commons'}, ${f[2]}`,name:f[3]}}
 
 /* hora local del club */
 const TZ={AR:'America/Argentina/Buenos_Aires',UY:'America/Montevideo',CL:'America/Santiago',PY:'America/Asuncion',CO:'America/Bogota',VE:'America/Caracas',BR:'America/Sao_Paulo'};
