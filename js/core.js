@@ -7,7 +7,11 @@ const arr=x=>Array.isArray(x)?x:[];
 const str=x=>x==null||typeof x==='object'?'':String(x).trim();
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DESK=matchMedia('(min-width: 1000px)');
-const CC=['AR','BR','CL','CO','PY','UY','VE'];
+/* países que están en la app: se llena con la base, en el orden en que vienen */
+const CC=[];
+/* regiones: latitud, longitud y altura de la cámara en la computadora y en el celular */
+const REG=[{k:'sa',t:'Sudamérica',pov:[-14,-60,2.05,2.35]},{k:'eu',t:'Europa',pov:[46.5,5.5,.62,.44]},{k:'na',t:'Norteamérica',pov:[32,-98,.95,.72]}];
+const regOf=cc=>(S.meta.countries[cc]||{}).reg||'sa';
 /* de dónde salen los datos: 'pwa' (app instalable, datos con código), 'claude' (artifact), 'archivo' (un solo archivo) */
 const MODE=(document.querySelector('meta[name=rc-modo]')||{}).content||'claude';
 const PWA=MODE==='pwa';
@@ -16,7 +20,7 @@ const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navi
 const S={clubs:[],by:{},meta:null,enr:{c:{}},live:{},perfil:{},estado:{},liveAt:0,rev:1,
  favs:new Set(),seg:[],auto:false,P:{notes:[],contacts:[],meets:[]},
  uid:null,db:null,sample:null,canSearch:false,tts:null,speaking:false,G:null,selC:null,hov:null,prefRef:null,
- view:{k:'home'},busy:{},err:{},brief:{},ask:{},drafts:{}};
+ view:{k:'home'},reg:'sa',lab:[],busy:{},err:{},brief:{},ask:{},drafts:{}};
 const LS={get(k,d){try{const v=localStorage.getItem('rc.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
  set(k,v){try{localStorage.setItem('rc.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('rc.'+k)}catch(e){}}};
 
@@ -103,6 +107,17 @@ const FLAG={
  VE:`<rect width="30" height="20" fill="#FFCC00"/><rect y="6.670" width="30" height="6.670" fill="#00247D"/><rect y="13.330" width="30" height="6.670" fill="#CF142B"/><g fill="#fff">${st8(15,12.6,4.6,8,165,15)}</g>`,
  EC:'<rect width="30" height="20" fill="#FFDD00"/><rect y="10" width="30" height="5" fill="#034EA2"/><rect y="15" width="30" height="5" fill="#ED1C24"/><circle cx="15" cy="10" r="2.600" fill="#8a5a2b"/>',
  PE:'<rect width="30" height="20" fill="#D91023"/><rect x="10" width="10" height="20" fill="#fff"/>',
+ GB:'<rect width="30" height="20" fill="#fff"/><path d="M13 0h4v8h13v4H17v8h-4v-8H0V8h13z" fill="#CE1124"/>',
+ ES:'<rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/><rect x="7" y="7.500" width="3.600" height="4.600" rx="1" fill="#AA151B"/>',
+ IT:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#008C45"/><rect x="20" width="10" height="20" fill="#CD212A"/>',
+ FR:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#000091"/><rect x="20" width="10" height="20" fill="#E1000F"/>',
+ PT:'<rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="3.700" fill="#FFE900"/><rect x="10.300" y="8" width="3.400" height="4" rx=".8" fill="#fff" stroke="#DA291C" stroke-width=".8"/>',
+ DE:'<rect width="30" height="20" fill="#DD0000"/><rect width="30" height="6.670" fill="#000"/><rect y="13.330" width="30" height="6.670" fill="#FFCC00"/>',
+ NL:'<rect width="30" height="20" fill="#fff"/><rect width="30" height="6.670" fill="#AE1C28"/><rect y="13.330" width="30" height="6.670" fill="#21468B"/>',
+ BE:'<rect width="30" height="20" fill="#FDDA24"/><rect width="10" height="20" fill="#000"/><rect x="20" width="10" height="20" fill="#EF3340"/>',
+ GR:'<rect width="30" height="20" fill="#fff"/><path d="M0 0h30v2.220H0zM0 4.440h30v2.220H0zM0 8.890h30v2.220H0zM0 13.330h30v2.220H0zM0 17.780h30V20H0z" fill="#0D5EAF"/><rect width="11.110" height="11.110" fill="#0D5EAF"/><path d="M4.440 0h2.220v11.110H4.440zM0 4.440h11.110v2.220H0z" fill="#fff"/>',
+ MX:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#006341"/><rect x="20" width="10" height="20" fill="#C8102E"/><circle cx="15" cy="10" r="2.500" fill="#8C6A2F"/>',
+ US:`<rect width="30" height="20" fill="#fff"/><path d="${[0,2,4,6,8,10,12].map(i=>`M0 ${(i*1.5385).toFixed(2)}h30v1.54H0z`).join('')}" fill="#B31942"/><rect width="12.500" height="10.770" fill="#0A3161"/><g fill="#fff">${[1.8,4.1,6.4,8.7].flatMap((y,j)=>[1.700,4,6.300,8.600,10.900].slice(0,j%2?4:5).map(x=>`<circle cx="${x+(j%2?1.15:0)}" cy="${y}" r=".6"/>`)).join('')}</g>`,
  BO:'<rect width="30" height="20" fill="#F9E300"/><rect width="30" height="6.670" fill="#D52B1E"/><rect y="13.330" width="30" height="6.670" fill="#007934"/>'};
 const flag=(cc,w=24)=>`<svg width="${w}" height="${Math.round(w*2/3)}" viewBox="0 0 30 20" aria-hidden="true">${FLAG[cc]||''}</svg>`;
 /* nacionalidades (código FIFA → país en español) */

@@ -37,22 +37,23 @@ function agItem(a){const d=dparts(a.d);return `<div class="agi"><div class="d">$
 const stamp=t=>t?`Al ${dmy(t)}`:'';
 
 /* ---------- inicio ---------- */
+const countryTiles=()=>CC.filter(cc=>regOf(cc)===S.reg).map(cc=>{const C=C_(cc),k=S.clubs.filter(c=>c.c===cc).length;return `<button class="ctile" type="button" data-go="${cc.toLowerCase()}">${flag(cc,42)}<b>${esc(C.name)}</b><span>${k} clubes</span></button>`}).join('');
+const regSeg=()=>{const l=REG.filter(r=>CC.some(c=>regOf(c)===r.k));return l.length<2?'':`<div class="seg regs" role="group" aria-label="Región">${l.map(r=>`<button type="button" data-reg="${r.k}" aria-pressed="${r.k===S.reg}">${esc(r.t)}</button>`).join('')}</div>`};
 function homeView(){const R=radar(),n=S.clubs.length;const dl=R.needs.filter(x=>x.k.includes('del')).length,nw=R.dts.filter(x=>x.k==='new').length,vc=R.dts.filter(x=>x.k==='vac'||x.k==='int').length;
  const en=R.ends.filter(x=>x.con&&conDays(x.con)<=200).length,kd=R.kids.length;const chg=LS.get('chg',[]).filter(x=>S.by[x.id]).slice(0,5);const fav=[...S.favs].map(id=>S.by[id]).filter(Boolean);
- const ct=CC.map(cc=>{const C=C_(cc),k=S.clubs.filter(c=>c.c===cc).length;return `<button class="ctile" type="button" data-go="${cc.toLowerCase()}">${flag(cc,42)}<b>${esc(C.name)}</b><span>${k} clubes</span></button>`}).join('');
  const hot=[['radar-puestos','target',R.needs.length,`pedidos de refuerzos publicados, ${dl} de delanteros`],['radar-tecnicos','coach',nw,`entrenadores nuevos y ${vc} cargos vacantes o interinos`],['radar-contratos','clock',en,'contratos que vencen en los próximos meses'],['radar-juveniles','kid',kd,'juveniles en selecciones nacionales'],['radar-inhibidos','alert',R.bans.length,'clubes en la lista de inhibidos de la FIFA']].filter(x=>x[2]);
  const mt=S.P.meets.filter(m=>(m.at||'').slice(0,10)>=todayISO()).sort((a,b)=>a.at.localeCompare(b.at))[0];
  return `<div id="home"><div class="grab" aria-hidden="true"></div><h1 style="padding-top:26px">¿Qué club tenés que conocer hoy?</h1>
  <button class="hfind" type="button" data-find>${ico('search',21,2)}<span>Buscar club, dirigente o jugador</span></button>
  ${mt&&S.by[mt.club]?`<button class="inst" type="button" data-go="${esc(mt.club)}">${badge(S.by[mt.club],44)}<span class="x" style="flex:1"><b style="color:var(--ink)">Reunión con ${esc(S.by[mt.club].n)}</b>${esc(meetWhen(mt))}</span>${chev}</button>`:''}
- <div class="ctl2">${ct}</div>
+ ${regSeg()}<div class="ctl2" id="ctiles">${countryTiles()}</div>
  ${PWA&&!STANDALONE?`<button class="inst" type="button" data-install>${MARK(42)}<span style="flex:1"><b style="color:var(--ink)">Instalá la app en tu ${/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'celular':'equipo'}</b>Se abre a pantalla completa y funciona sin conexión.</span>${chev}</button>`:''}
  ${fav.length?`<section class="sec"><h3>Tus clubes</h3><div class="rail">${fav.map(c=>chip(c.id)).join('')}</div></section>`:''}
  <section class="sec"><h3>Para actuar esta semana</h3><div class="hot">${hot.map(([h,i,k,t])=>`<a href="#${h}">${ico(i,26)}<b class="num">${fmt(k)}</b><span>${esc(t)}</span></a>`).join('')}</div></section>
  ${chg.length?`<section class="sec"><h3>Cambios desde tu última visita</h3><div class="grp">${chg.map(x=>`<button class="li" type="button" data-go="${esc(x.id)}">${badge(S.by[x.id],36)}<div class="x"><b>${esc(S.by[x.id].n)}: nuevo ${esc(x.f)}</b><span class="s">${esc(x.b)}, en lugar de ${esc(x.a)}</span></div>${chev}</button>`).join('')}</div></section>`:''}
  <section class="sec"><h3>Últimas noticias</h3><div class="grp news">${R.news.slice(0,6).map(newsLi).join('')}</div><a class="lnk" href="#radar-noticias">Ver todas las noticias ${ico('chev',16,2)}</a></section>
  <section class="sec"><h3>Próximas fechas</h3><div class="grp">${agendaAll().slice(0,3).map(agItem).join('')}</div><a class="lnk" href="#agenda">Ver la agenda completa ${ico('chev',16,2)}</a></section>
- <p class="muted small" style="margin-top:22px">${fmt(n)} clubes de siete países. ${S.liveAt?`Datos actualizados el ${esc(dmy(S.liveAt))}.`:''} <a href="#datos">Datos y actualización</a></p></div>`}
+ <p class="muted small" style="margin-top:22px">${fmt(n)} clubes de ${CC.length} países. ${S.liveAt?`Datos actualizados el ${esc(dmy(S.liveAt))}.`:''} <a href="#datos">Datos y actualización</a></p></div>`}
 
 /* ---------- país ---------- */
 function countryView(cc){const C=C_(cc),cl=S.clubs.filter(c=>c.c===cc),R=radar();

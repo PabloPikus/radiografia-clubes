@@ -34,6 +34,12 @@ function palSel(d=0){const b=$$('#pres button');if(!b.length)return;PI=(PI+d+b.l
 let lastY=0;
 function onScroll(){const p=$('#page'),y=p.scrollTop,g=$('#page>.gap').offsetHeight;$('#bar').classList.toggle('solid',y>Math.max(8,g-70));
  if(Math.abs(y-lastY)>8){document.body.classList.toggle('down',y>lastY&&y>g+260&&y+p.clientHeight<p.scrollHeight-90);lastY=y}}
+/* deslizar empezando sobre la barra de abajo también mueve la página */
+function dockInit(){const d=$('#dock'),p=$('#page');let y=null,v=0,t=0,mv=false,raf=0;
+ d.addEventListener('touchstart',e=>{y=e.touches[0].clientY;v=0;mv=false;t=e.timeStamp;cancelAnimationFrame(raf)},{passive:true});
+ d.addEventListener('touchmove',e=>{if(y==null||DESK.matches)return;const n=e.touches[0].clientY,dy=y-n;if(!mv&&Math.abs(dy)<8)return;mv=true;p.scrollTop+=dy;v=.6*v+.4*dy/Math.max(6,e.timeStamp-t);y=n;t=e.timeStamp},{passive:true});
+ d.addEventListener('touchend',()=>{y=null;if(!mv||RM)return;let l=performance.now();const s=n=>{const k=Math.min(40,Math.max(1,n-l));l=n;p.scrollTop+=v*k;v*=Math.pow(.996,k);if(Math.abs(v)>.02)raf=requestAnimationFrame(s)};raf=requestAnimationFrame(s)},{passive:true});
+ d.addEventListener('click',e=>{if(mv){mv=false;e.preventDefault();e.stopPropagation()}},true)}
 function ptrInit(){const p=$('#page'),r=$('#ptr');let y0=null,d=0;p.addEventListener('touchstart',e=>{y0=p.scrollTop<=0&&document.body.dataset.g==='0'&&S.view.k!=='club'?e.touches[0].clientY:null;d=0},{passive:true});
  p.addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d>0&&p.scrollTop<=0){r.style.transition='none';r.style.transform=`translateY(${Math.min(d*.5,96)-70}px) rotate(${d*1.6}deg)`}},{passive:true});
  p.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;r.style.transition='transform .25s';if(d>150){buzz();r.style.transform='translateY(18px)';r.classList.add('go');await sync(true);r.classList.remove('go')}r.style.transform='';})}
@@ -62,7 +68,7 @@ async function openBin(buf,key){const k=await crypto.subtle.importKey('raw',key,
 async function netVersion(){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(`data/version.json?t=${Date.now()}`,{cache:'no-store',signal:c.signal});if(!r.ok)throw 0;const v=await r.json();if(!v.base||!v.live||!v.sal)throw 0;return v}finally{clearTimeout(t)}}
 async function getBin(kind,ver){const u=`data/${kind}.bin?v=${encodeURIComponent(ver[kind].v)}`;let C=null;try{C=await caches.open('rc-datos');const h=await C.match(u);if(h){const b=await h.arrayBuffer();prog(kind,b.byteLength);return b}}catch(e){C=null}
  const b=await getBuf(u,kind,{cache:'no-store'});if(C){try{await C.put(u,new Response(b.slice(0)));for(const k of await C.keys())if(k.url.includes(`/${kind}.bin`)&&!k.url.endsWith(encodeURIComponent(ver[kind].v)))await C.delete(k)}catch(e){}}return b}
-function setBase(B){S.clubs=B.clubs;S.meta=B.meta;S.enr=B.enr||{c:{}};S.by={};for(const c of S.clubs)S.by[c.id]=c;S.rev++}
+function setBase(B){S.clubs=B.clubs;S.meta=B.meta;S.enr=B.enr||{c:{}};S.by={};for(const c of S.clubs)S.by[c.id]=c;CC.length=0;CC.push(...Object.keys(S.meta.countries));if(!REG.some(r=>r.k===S.reg&&CC.some(c=>regOf(c)===r.k)))S.reg='sa';$('#mapbar .rgs').hidden=new Set(CC.map(regOf)).size<2;S.rev++}
 function setLive(L){S.live={};S.perfil={};for(const [id,d] of Object.entries(L.clubs||{}))if(S.by[id]&&d&&d.data)S.live[id]=d;for(const [id,d] of Object.entries(L.perfil||{}))if(S.by[id]&&d&&d.data)S.perfil[id]=d;S.estado=L.estado||{};S.liveAt=Math.max(0,...S.clubs.map(at));S.rev++}
 let VER=null,KEY=null;
 async function bootPWA(){let code='';const m=location.hash.match(/^#codigo[=-]([a-z0-9-]{8,})/i);if(m)code=m[1];
@@ -90,7 +96,7 @@ if(PWA&&IOS){const m=$('link[rel=manifest]');if(m)m.href='manifest-ios.webmanife
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});addEventListener('appinstalled',()=>{bip=null;toast('Listo: la app quedó instalada.');if(S.view.k==='home')refreshView()});
 async function install(){if(bip){const e=bip;bip=null;e.prompt();return}
  const code=LS.get('code','');if(IOS){try{history.replaceState(history.state,'','#codigo='+code)}catch(e){}
-  openSheet(`<ol class="steps"><li><span>Tocá <b>Compartir</b> ${ico('share',21)} en la barra de Safari. Si abriste el enlace desde otra app, primero elegí «Abrir en Safari».</span></li><li><span>Elegí <b>Agregar a inicio</b>. Si aparece «Abrir como app web», dejalo activado.</span></li><li><span>Tocá <b>Agregar</b>. La app queda en tu pantalla de inicio, a pantalla completa y sin conexión.</span></li></ol><p class="muted small" style="margin-top:10px">Si al abrirla te pide el código, es <b style="color:var(--ink)">${esc(code)}</b>. Solo pasa la primera vez.</p><button class="btn" type="button" id="cpC" style="width:100%;margin-top:14px">${ico('copy',19)}Copiar el código</button>`,'Instalar en iPhone o iPad');$('#cpC').onclick=()=>copyText(code,'Código')}
+  openSheet(`<ol class="steps"><li><span>Tocá <b>Compartir</b> ${ico('share',21)}, ${/crios/i.test(navigator.userAgent)?'arriba, al lado de la dirección':'en la barra de Safari. Si abriste el enlace desde otra app, primero elegí «Abrir en Safari»'}.</span></li><li><span>Elegí <b>Agregar a inicio</b>. Si aparece «Abrir como app web», dejalo activado.</span></li><li><span>Tocá <b>Agregar</b>. La app queda en tu pantalla de inicio, a pantalla completa y sin conexión.</span></li></ol><p class="muted small" style="margin-top:10px">Si al abrirla te pide el código, es <b style="color:var(--ink)">${esc(code)}</b>. Solo pasa la primera vez.</p><button class="btn" type="button" id="cpC" style="width:100%;margin-top:14px">${ico('copy',19)}Copiar el código</button>`,'Instalar en iPhone o iPad');$('#cpC').onclick=()=>copyText(code,'Código')}
  else openSheet(`<ol class="steps"><li><span>Abrí el menú del navegador (los tres puntos).</span></li><li><span>Elegí <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.</span></li><li><span>Confirmá. La app queda con su ícono, a pantalla completa y sin conexión.</span></li></ol>`,'Instalar la app')}
 function swInit(){if(!PWA||!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;navigator.serviceWorker.addEventListener('message',e=>{const v=e.data&&e.data.v;if(v&&APPV&&v!==APPV)toast('Hay una versión nueva de la app.',['Actualizar',()=>location.reload()])});navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
 
@@ -110,6 +116,7 @@ document.addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let x;
  if(q('[data-install]')){install();return}if(q('[data-sync]')){sync(true);return}
  if(x=q('[data-unfold]')){const g=x.previousElementSibling;if(g){[...g.children].forEach(c=>{c.hidden=false});g.removeAttribute('data-fold')}x.remove();return}
  if(x=q('[data-mode]')){DV.mode=x.dataset.mode;LS.set('mode',DV.mode);$$('[data-mode]').forEach(y=>y.setAttribute('aria-pressed',y===x));refreshList();return}
+ if(x=q('[data-reg]')){buzz();setReg(x.dataset.reg,true);return}if(q('[data-map]')){buzz();mapMode(true);return}if(q('#mapUp')){buzz();mapMode(false);return}
  if(x=q('[data-agcc]')){AG.cc=x.dataset.agcc;refreshView();return}
  if(x=q('[data-rcc]')){RD.cc=x.dataset.rcc;RD.lim=40;radarPaint();return}if(q('[data-rfav]')){RD.fav=!RD.fav;RD.lim=40;radarPaint();return}
  if(x=q('[data-need]')){RD.need=x.dataset.need;RD.lim=40;radarPaint();return}if(x=q('[data-mv]')){RD.mv=x.dataset.mv;RD.lim=40;radarPaint();return}
@@ -136,13 +143,13 @@ DESK.addEventListener('change',()=>{if(S.meta)refreshView()});
 
 /* ---------- arranque ---------- */
 async function start(hot){S.drafts=(hot&&hot.draft)||{};const H=window.claude&&window.claude.hot;if(H&&H.snapshot)H.snapshot(()=>({draft:S.drafts}));
- const p=LS.get('prefs',null);if(p){S.favs=new Set(arr(p.favs));S.seg=arr(p.seg).filter(x=>x&&x.c&&x.n);S.auto=!!p.auto}loadLocal();stars();addEventListener('resize',()=>{clearTimeout(start.t);start.t=setTimeout(stars,150)});swInit();
+ const p=LS.get('prefs',null);if(p){S.favs=new Set(arr(p.favs));S.seg=arr(p.seg).filter(x=>x&&x.c&&x.n);S.auto=!!p.auto}S.reg=LS.get('reg','sa');loadLocal();stars();addEventListener('resize',()=>{clearTimeout(start.t);start.t=setTimeout(stars,150)});swInit();
  let EMB=null;try{const el=document.getElementById('rcdata');if(el){EMB=JSON.parse(el.textContent);el.remove()}}catch(e){}
  try{if(PWA)await bootPWA();else if(EMB){setBase(EMB.base);if(EMB.live)setLive(EMB.live)}else{const [c,m,n]=await Promise.all([getBuf('data/clubs.json','c'),getBuf('data/meta.json','m'),getBuf('data/enr.json','n')]);setBase({clubs:js(c),meta:js(m),enr:js(n)});for(const c of S.clubs){const l=LS.get('live.'+c.id,null);if(l&&l.data)S.live[c.id]=l}}}
  catch(e){$('#ldtxt').textContent=navigator.onLine===false?'Para abrirla por primera vez necesitás conexión.':'No se pudieron cargar los datos. Revisá la conexión.';const b=document.createElement('button');b.className='btn sm';b.style.cssText='margin-top:10px;width:100%';b.textContent='Reintentar';b.onclick=()=>location.reload();$('#loader').append(b);$('#loader .bar').hidden=true;console.error(e);return}
  S.favs=new Set([...S.favs].filter(id=>S.by[id]));if(PWA&&IOS&&STANDALONE&&location.hash){try{history.replaceState(null,'','#inicio')}catch(e){}}
  if(Object.keys(S.live).length>100)trackChanges();NAV.st=[curHash()];NAV.cur=curHash();route(false);document.body.classList.add('rdy');caps();
- $('#page').addEventListener('scroll',onScroll,{passive:true});gapInit();if(PWA){ptrInit();setTimeout(()=>sync(false),1200);setTimeout(warmCrests,7000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>18e5)sync(false)});addEventListener('online',()=>sync(false))}
+ $('#page').addEventListener('scroll',onScroll,{passive:true});globeTouch();dockInit();if(PWA){ptrInit();setTimeout(()=>sync(false),1200);setTimeout(warmCrests,7000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>18e5)sync(false)});addEventListener('online',()=>sync(false))}
  const tex=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return location.protocol==='file:'?'data:image/jpeg;base64,'+b64:URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))};
  await new Promise(r=>setTimeout(r,60));
  try{if(EMB&&EMB.world){$('#ldtxt').textContent='Preparando el globo';initGlobe(EMB.world,tex(EMB.earth),tex(EMB.topo))}
