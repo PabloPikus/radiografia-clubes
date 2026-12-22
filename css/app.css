@@ -61,7 +61,7 @@ svg{flex:none;display:block}
 /* logo: anillo y escudo en capas; el nombre va en curvas */
 .mk{position:relative;display:block;flex:none;width:var(--mk,34px);height:var(--mk,34px)}
 .mk svg{position:absolute;inset:0;width:100%;height:100%}
-.wm{display:block;flex:none;height:17px;width:auto;aspect-ratio:368.2/73.3;fill:currentColor}
+.wm{display:block;flex:none;height:17px;width:auto;aspect-ratio:368.2/73.3;fill:currentColor;overflow:visible}
 @keyframes giro{to{transform:rotate(1turn)}}@keyframes aparece{from{opacity:0}}
 .mk.vuelta .r{animation:giro 1.15s cubic-bezier(.45,.05,.15,1) .1s both}
 @media(hover:hover){.brand:hover .r{animation:giro .9s cubic-bezier(.45,.05,.15,1)}}
