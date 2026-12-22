@@ -1,5 +1,5 @@
 'use strict';
-/* Radiografía de clubes · funciones con Claude (solo dentro del artifact) y lectura en voz alta. */
+/* Club360 · funciones con Claude (solo dentro del artifact) y lectura en voz alta. */
 function aiUI(){const on=!!S.sample;$$('[data-ai]').forEach(b=>{b.hidden=!on})}
 function baseBrief(c){const C=C_(c.c),d=D_(c.dv),s=c.s26,K=curC(c);return [`Club: ${c.fn||c.n} (${c.city}, ${C.name}). Categoría: ${d.name}.`,K.pres?`Presidente (último dato): ${K.pres}.`:'',K.dt?`DT (último dato): ${K.dt}.`:'',`${s.t}: ${s.pos}.º de ${s.of}, ${s.pts} pts.`,c.movTxt?`${c.movTxt}.`:'',arr(c.q27).length?`Copas: ${c.q27.join(', ')}.`:''].filter(Boolean).join(' ')}
 function promptRefresh(c){return `Sos analista de inteligencia deportiva de una agencia que representa futbolistas y asesora clubes. Hoy es ${todayStr()}.

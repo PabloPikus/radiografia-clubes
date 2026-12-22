@@ -1,5 +1,5 @@
 'use strict';
-/* Radiografía de clubes · radar de oportunidades y buscador de jugadores. */
+/* Club360 · radar de oportunidades y buscador de jugadores. */
 const RD={cc:'',fav:false,need:'',mv:'',lim:40};
 const RT=[['puestos','Qué buscan'],['tecnicos','Entrenadores'],['contratos','Contratos'],['mercado','Pases'],['noticias','Noticias'],['juveniles','Juveniles'],['economia','Economía'],['inhibidos','Inhibidos FIFA'],['elecciones','Elecciones']];
 const RTXT={puestos:'Refuerzos que cada club está buscando, según la prensa y sus dirigentes.',tecnicos:'Cargos vacantes, interinos, entrenadores nuevos y continuidades por definir.',contratos:'Futbolistas que quedan libres o entran en su último año.',mercado:'Altas, salidas, préstamos, renovaciones y negociaciones.',noticias:'Lo último de todos los clubes, de lo más nuevo a lo más viejo.',juveniles:'Quiénes están en selecciones nacionales y en qué club juegan.',economia:'Clubes con deudas, atrasos o restricciones informadas. Suelen necesitar vender.',inhibidos:'Clubes que hoy no pueden inscribir jugadores por decisión de la FIFA.',elecciones:'Cuándo vota cada club: la conducción con la que hablás puede cambiar.'};

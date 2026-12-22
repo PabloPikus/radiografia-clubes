@@ -1,5 +1,5 @@
 'use strict';
-/* Radiografía de clubes · modo reunión, notas, contactos y agenda propia. */
+/* Club360 · modo reunión, notas, contactos y agenda propia. */
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const joinY=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} y ${a[a.length-1]}`;
 /* arma la guía con los datos guardados: funciona sin conexión */
@@ -35,7 +35,7 @@ function openMeet(c){const G=guide(c),B=S.brief[c.id],m=$('#meet');m.style.setPr
  m.hidden=false;pushOv('meet');const dk=$('#deck');dk.addEventListener('scroll',()=>{const i=Math.round(dk.scrollLeft/(dk.scrollWidth/(G.length+1)));$$('#meet .dots button').forEach((b,j)=>{if(j===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})},{passive:true});
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{wake=w}).catch(()=>{})}catch(e){}$('[data-closemeet]',m).focus({preventScroll:true})}
 function closeMeet(){const m=$('#meet');if(m.hidden)return;m.hidden=true;m.innerHTML='';try{wake&&wake.release()}catch(e){}wake=null}
-function guideText(c){return `*Reunión con ${c.n}*\n${guide(c).map(([t,l])=>`\n*${t}*\n${l.map(x=>`- ${x.b}${x.s?` (${x.s})`:''}`).join('\n')}`).join('\n')}\n\nRadiografía de clubes, datos al ${at(c)?dmy(at(c)):verD(c)}`}
+function guideText(c){return `*Reunión con ${c.n}*\n${guide(c).map(([t,l])=>`\n*${t}*\n${l.map(x=>`- ${x.b}${x.s?` (${x.s})`:''}`).join('\n')}`).join('\n')}\n\nClub360, datos al ${at(c)?dmy(at(c)):verD(c)}`}
 
 /* ---------- datos propios: en la cuenta de Claude o en este dispositivo ---------- */
 const privCol=n=>{try{return S.db&&S.uid?S.db.collection(`data/users/${S.uid}/lists/${n}`):null}catch(e){return null}};

@@ -1,5 +1,5 @@
 'use strict';
-/* Radiografía de clubes · ficha del club. */
+/* Club360 · ficha del club. */
 const kv=rows=>{const r=rows.filter(x=>x&&x[1]);return r.length?`<div class="grp"><dl class="kv">${r.map(([k,v,s])=>`<div${!v.html&&String(v).length>64?' class="w"':''}><dt>${esc(k)}</dt><dd>${v.html||esc(v)}${s?`<small>${esc(s)}</small>`:''}</dd></div>`).join('')}</dl></div>`:''};
 const lstG=(a,cls='')=>a.length?`<div class="grp"><ul class="lst ${cls}">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
 const h4=(t,s)=>`<h4>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</h4>`;

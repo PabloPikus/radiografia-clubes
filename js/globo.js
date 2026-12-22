@@ -1,5 +1,5 @@
 'use strict';
-/* Radiografía de clubes · cielo y globo 3D (globe.gl). */
+/* Club360 · cielo y globo 3D (globe.gl). */
 /* dónde va el nombre de cada país. Con el globo lejos (LABF), los de Sudamérica se reparten sobre el mar para que entren todos */
 const LAB={AR:[-39,-66],BR:[-9,-49],CL:[-28,-75.5],UY:[-34,-51.5],CO:[4,-75.5],PY:[-22.8,-59],VE:[7.6,-64.5],PE:[-10,-77.5],BO:[-17.2,-64.6],GB:[52.4,-3],ES:[40.4,-1],IT:[43,12.6],FR:[46.5,2.2],PT:[39.4,-10.2],DE:[51.5,13.4],NL:[56,6.2],BE:[50.3,2.9],GR:[39,22.2],MX:[23.6,-102.6],US:[39.5,-98.6]};
 const LABF={AR:[-44.5,-69],BR:[-7,-48],CL:[-31,-83],UY:[-34.5,-39],CO:[2.5,-81],PY:[-26,-53],VE:[12.5,-61],PE:[-9.5,-85],BO:[-17.2,-65]};
@@ -37,10 +37,10 @@ function initGlobe(world,earth,topo){const el=$('#globe');if(typeof Globe!=='fun
  const ctl=G.controls();ctl.autoRotate=!RM;ctl.autoRotateSpeed=.32;ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=109;ctl.maxDistance=640;
  const fit=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;if(w!==G.width()||h!==G.height()){G.width(w).height(h);centerTo(CENT,0)}};new ResizeObserver(fit).observe(el);fit();
  const mode=()=>{const d=DESK.matches;ctl.enabled=d;G.enablePointerInteraction(d);if(d)mapMode(false)};mode();DESK.addEventListener('change',()=>{mode();globeFor(S.view,true)});setInterval(declutter,170);
- G.onGlobeReady(()=>{hold.style.opacity=1;const p=$('#globe .planet');if(p)setTimeout(()=>p.remove(),900)});
+ G.onGlobeReady(()=>{hold.style.opacity=1;splashOut();const p=$('#globe .planet');if(p)setTimeout(()=>p.remove(),900)});
  setTimeout(()=>{hold.style.opacity=1},4000);
  globeFor(S.view,true)}
-function gfail(){$('#globe').innerHTML='<div class="gfail"><p>El globo 3D no está disponible en este dispositivo. Elegí el país en la lista.</p></div>'}
+function gfail(){splashOut();$('#globe').innerHTML='<div class="gfail"><p>El globo 3D no está disponible en este dispositivo. Elegí el país en la lista.</p></div>'}
 const GV=new Set(['home','country','division']);
 /* En el celular el lienzo ocupa toda la pantalla y el panel tapa la parte de abajo: el globo se centra en la ventana libre.
    FR es la parte de la pantalla que el globo toma como suya en cada vista. */

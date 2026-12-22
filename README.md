@@ -1,4 +1,6 @@
-# Radiografía de clubes
+<img src="icons/club360-192.png" width="96" alt="">
+
+# Club360
 
 App instalable (celular, tablet y computadora) con la radiografía de 506 clubes de fútbol de 20 países: Argentina, Bolivia, Brasil, Chile, Colombia, Paraguay, Perú, Uruguay, Venezuela, Inglaterra, España, Italia, Francia, Portugal, Alemania, Países Bajos, Bélgica, Grecia, México y Estados Unidos.
 
@@ -31,4 +33,4 @@ Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node
 
 ## Créditos
 
-Planteles, mercado e historial: Wikipedia (CC BY-SA 4.0). Resultados y calendario: ESPN. Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografía: Barlow (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.
+Planteles, mercado e historial: Wikipedia (CC BY-SA 4.0). Resultados y calendario: ESPN. Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografías: Barlow (OFL) y, como base del nombre en el logo, Outfit (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.

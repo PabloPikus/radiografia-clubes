@@ -1,5 +1,5 @@
 'use strict';
-/* Radiografía de clubes · arranque, acceso con código, datos, búsqueda, instalación y eventos. */
+/* Club360 · arranque, acceso con código, datos, búsqueda, instalación y eventos. */
 
 /* versión de esta página: sirve para avisar solo cuando hay una más nueva */
 const APPV=((document.currentScript||{}).src||'').split('v=')[1]||'';
@@ -53,7 +53,12 @@ async function warmCrests(){try{const sw=navigator.serviceWorker,cn=navigator.co
 /* ---------- datos: carga con progreso, cifrado y novedades ---------- */
 const got={};const EXPECT=PWA?2040000:2240000;
 const GLOBE_JS=PWA?'vendor/globe.gl.min.js':'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js';
-function prog(k,n){got[k]=n;const s=Object.values(got).reduce((a,b)=>a+b,0),l=$('#loader');if(!l||l.hidden)return;$('#ldbar').style.width=Math.min(100,Math.max(3,s/EXPECT*100))+'%';$('#ldtxt').textContent=`Cargando: ${(s/1048576).toFixed(1).replace('.',',')} de ${(EXPECT/1048576).toFixed(1).replace('.',',')} MB`}
+function prog(k,n){got[k]=n;const s=Object.values(got).reduce((a,b)=>a+b,0),l=$('#loader');if(!l||l.hidden)return;for(const b of $$('#ldbar,#splash .bar i'))b.style.width=Math.min(100,Math.max(3,s/EXPECT*100))+'%';ldTxt(`Cargando: ${(s/1048576).toFixed(1).replace('.',',')} de ${(EXPECT/1048576).toFixed(1).replace('.',',')} MB`)}
+/* pantalla de entrada: el logo gira hasta que aparece la primera vista; después sigue la barra chica, si falta el globo */
+const ldTxt=t=>{for(const e of $$('#ldtxt,#splash p'))e.textContent=t};
+let SPL=$('#splash');if(SPL)SPL.classList.add('js');
+function splashOut(){const s=SPL;if(!s)return;SPL=null;setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),700)},RM?0:Math.max(0,900-performance.now()))}
+function loadFail(e){console.error(e);const h=SPL?$('.st',SPL):$('#loader');if(SPL)SPL.classList.add('mal');ldTxt(navigator.onLine===false?'Para abrirla por primera vez necesitás conexión.':'No se pudieron cargar los datos. Revisá la conexión.');$('.bar',h).hidden=true;const b=document.createElement('button');b.className='btn sm';b.type='button';b.textContent='Reintentar';b.onclick=()=>location.reload();h.append(b)}
 async function getBuf(url,k,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error(url+' '+r.status);return readBuf(r,k)}
 async function readBuf(r,k){const rd=r.body&&r.body.getReader?r.body.getReader():null;if(!rd){const b=await r.arrayBuffer();prog(k,b.byteLength);return b}const parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;prog(k,n)}const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer}
 const js=b=>JSON.parse(new TextDecoder().decode(b));
@@ -75,12 +80,12 @@ async function bootPWA(){let code='';const m=location.hash.match(/^#codigo[=-]([
  VER=LS.get('ver',null);const k=LS.get('key',null);KEY=k?b64d(k):null;
  if(code&&normCode(code)!==normCode(LS.get('code','')))KEY=null;
  if(!VER||!KEY)VER=await netVersion();
- if(!KEY){const c=code||LS.get('code','');if(c){$('#ldtxt').textContent='Abriendo tus datos';KEY=await tryCode(c)}if(!KEY)KEY=await lockScreen(!!code)}
+ if(!KEY){const c=code||LS.get('code','');if(c){ldTxt('Abriendo tus datos');KEY=await tryCode(c)}if(!KEY)KEY=await lockScreen(!!code)}
  try{const [b,l]=await Promise.all([getBin('base',VER),getBin('live',VER)]);setBase(await openBin(b,KEY));setLive(await openBin(l,KEY))}
  catch(e){/* cambió la versión o el código: se vuelve a pedir lo último una vez */VER=await netVersion();const [b,l]=await Promise.all([getBin('base',VER),getBin('live',VER)]);let B;try{B=await openBin(b,KEY)}catch(e2){LS.del('key');KEY=await lockScreen(true);B=await openBin(b,KEY)}setBase(B);setLive(await openBin(l,KEY))}
  LS.set('ver',VER)}
 async function tryCode(c){const key=await deriveKey(c,VER);try{const p=b64d(VER.prueba);const k=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']);await crypto.subtle.decrypt({name:'AES-GCM',iv:p.slice(0,12)},k,p.slice(12));LS.set('code',niceCode(c));LS.set('key',b64e(key));return key}catch(e){return null}}
-function lockScreen(bad){return new Promise(ok=>{const l=$('#lock');l.hidden=false;l.innerHTML=`<form novalidate><div class="mk">${MARK(84).replace('<svg','<svg style="margin:auto"')}</div><h1>Radiografía de clubes</h1><p>Escribí tu código de acceso. Queda guardado en este dispositivo y no te lo volvemos a pedir.</p><label class="sr" for="cod">Código de acceso</label><input class="inp" id="cod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="14" placeholder="XXXXX-XXXXX"><div class="err" id="codE" style="margin-top:12px"${bad?'':' hidden'}>${bad?'Ese enlace trae un código que ya no sirve. Escribí el código actual.':''}</div><button class="btn pri" type="submit">Entrar</button><p class="small">Lo encontrás en «Datos y actualización», dentro de tu app en Claude.</p></form>`;
+function lockScreen(bad){return new Promise(ok=>{const l=$('#lock');l.hidden=false;l.innerHTML=`<form novalidate>${MARK(104,'vuelta')}<h1>${WORD(33)}</h1><p>Escribí tu código de acceso. Queda guardado en este dispositivo y no te lo volvemos a pedir.</p><label class="sr" for="cod">Código de acceso</label><input class="inp" id="cod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="14" placeholder="XXXXX-XXXXX"><div class="err" id="codE" style="margin-top:12px"${bad?'':' hidden'}>${bad?'Ese enlace trae un código que ya no sirve. Escribí el código actual.':''}</div><button class="btn pri" type="submit">Entrar</button><p class="small">Está en tu app de Claude: tocá ${ico('sync',17,2)} arriba a la derecha y miralo en «App del celular».</p></form>`;
  const i=$('#cod'),e=$('#codE'),b=$('.btn',l);i.oninput=()=>{const n=normCode(i.value);i.value=n.length>5?niceCode(n):n;e.hidden=true};if(DESK.matches)i.focus();
  $('form',l).onsubmit=async ev=>{ev.preventDefault();if(normCode(i.value).length<8){e.textContent='El código tiene 10 letras y números.';e.hidden=false;return}b.disabled=true;b.textContent='Comprobando';const k=await tryCode(i.value);b.disabled=false;b.textContent='Entrar';if(k){buzz(15);i.blur();l.hidden=true;l.innerHTML='';ok(k)}else{e.textContent='Ese código no es correcto. Revisalo y probá de nuevo.';e.hidden=false;buzz([20,60,20])}}})}
 let syncing=false,lastSync=0;
@@ -146,13 +151,14 @@ async function start(hot){S.drafts=(hot&&hot.draft)||{};const H=window.claude&&w
  const p=LS.get('prefs',null);if(p){S.favs=new Set(arr(p.favs));S.seg=arr(p.seg).filter(x=>x&&x.c&&x.n);S.auto=!!p.auto}S.reg=LS.get('reg','sa');loadLocal();stars();addEventListener('resize',()=>{clearTimeout(start.t);start.t=setTimeout(stars,150)});swInit();
  let EMB=null;try{const el=document.getElementById('rcdata');if(el){EMB=JSON.parse(el.textContent);el.remove()}}catch(e){}
  try{if(PWA)await bootPWA();else if(EMB){setBase(EMB.base);if(EMB.live)setLive(EMB.live)}else{const [c,m,n]=await Promise.all([getBuf('data/clubs.json','c'),getBuf('data/meta.json','m'),getBuf('data/enr.json','n')]);setBase({clubs:js(c),meta:js(m),enr:js(n)});for(const c of S.clubs){const l=LS.get('live.'+c.id,null);if(l&&l.data)S.live[c.id]=l}}}
- catch(e){$('#ldtxt').textContent=navigator.onLine===false?'Para abrirla por primera vez necesitás conexión.':'No se pudieron cargar los datos. Revisá la conexión.';const b=document.createElement('button');b.className='btn sm';b.style.cssText='margin-top:10px;width:100%';b.textContent='Reintentar';b.onclick=()=>location.reload();$('#loader').append(b);$('#loader .bar').hidden=true;console.error(e);return}
+ catch(e){loadFail(e);return}
  S.favs=new Set([...S.favs].filter(id=>S.by[id]));if(PWA&&IOS&&STANDALONE&&location.hash){try{history.replaceState(null,'','#inicio')}catch(e){}}
- if(Object.keys(S.live).length>100)trackChanges();NAV.st=[curHash()];NAV.cur=curHash();route(false);document.body.classList.add('rdy');caps();
+ if(Object.keys(S.live).length>100)trackChanges();NAV.st=[curHash()];NAV.cur=curHash();route(false);document.body.classList.add('rdy');if(GV.has(S.view.k))setTimeout(splashOut,1500);else splashOut();caps();
  $('#page').addEventListener('scroll',onScroll,{passive:true});globeTouch();dockInit();if(PWA){ptrInit();setTimeout(()=>sync(false),1200);setTimeout(warmCrests,7000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>18e5)sync(false)});addEventListener('online',()=>sync(false))}
  const tex=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return location.protocol==='file:'?'data:image/jpeg;base64,'+b64:URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))};
  await new Promise(r=>setTimeout(r,60));
- try{if(EMB&&EMB.world){$('#ldtxt').textContent='Preparando el globo';initGlobe(EMB.world,tex(EMB.earth),tex(EMB.topo))}
+ try{if(EMB&&EMB.world){ldTxt('Preparando el globo');initGlobe(EMB.world,tex(EMB.earth),tex(EMB.topo))}
   else{const [w,a,b]=await Promise.all([getBuf('geo/world.json','w'),getBuf('img/earth.jpg','e'),getBuf('img/topo.jpg','t'),typeof Globe==='function'?0:loadScript(GLOBE_JS)]);const im=x=>URL.createObjectURL(new Blob([x],{type:'image/jpeg'}));initGlobe(js(w),im(a),im(b))}}
  catch(e){console.error(e);gfail()}$('#loader').hidden=true}
-const H0=window.claude&&window.claude.hot;if(H0&&H0.ready)H0.ready(start);else start((H0&&H0.data)||{});
+const boot=h=>start(h).catch(e=>{if(document.body.classList.contains('rdy')){console.error(e);splashOut()}else loadFail(e)});
+const H0=window.claude&&window.claude.hot;if(H0&&H0.ready)H0.ready(boot);else boot((H0&&H0.data)||{});

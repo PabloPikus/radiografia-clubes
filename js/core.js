@@ -1,5 +1,5 @@
 'use strict';
-/* Radiografía de clubes · piezas básicas: estado, formato, colores, insignias, banderas e íconos.
+/* Club360 · piezas básicas: estado, formato, colores, insignias, banderas e íconos.
    Todo dato que viene de afuera pasa por esc() antes de entrar en el HTML. */
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -161,7 +161,9 @@ const IC={
  copy:'<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6.500A2.500 2.500 0 0 0 13 4H6.500A2.500 2.500 0 0 0 4 6.500V13a2.500 2.500 0 0 0 2.500 2.500h2"/>',gift:'<path d="M4.500 11h15v9h-15zM3.500 7.500h17V11h-17zM12 7.500V20M12 7.500c-1-3-5.500-4-5.500-1.500 0 1.500 3 1.500 5.500 1.500zM12 7.500c1-3 5.500-4 5.500-1.500 0 1.500-3 1.500-5.500 1.500z"/>'};
 const ico=(k,w=20,sw=1.8)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||''}</svg>`;
 const chev=`<span class="chev">${ico('chev',18,2)}</span>`;
-const MARK=w=>`<svg width="${w}" height="${w}" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9.500" fill="none" stroke="#6CC3FF" stroke-width="2"/><ellipse cx="16" cy="16" rx="15" ry="5.400" fill="none" stroke="#B9E3FF" stroke-width="1.400" transform="rotate(-24 16 16)"/><circle cx="25.600" cy="10.200" r="2.200" fill="#EEF3F8"/></svg>`;
+/* logo: el anillo (con la pelota) y el escudo van en capas separadas, así el anillo puede girar solo */
+const MARK=(w,k='')=>`<span class="mk ${k}" style="--mk:${w}px" aria-hidden="true"><svg class="r" viewBox="0 0 120 120"><use href="#mkr"/></svg><svg viewBox="0 0 120 120"><use href="#mke"/></svg></span>`;
+const WORD=(h,k='')=>`<svg class="wm ${k}" style="height:${h}px" viewBox="0 0 368.2 73.3" role="img" aria-label="Club360"><use href="#mkw"/></svg>`;
 const MOV={cup:'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8" fill="none" stroke="#B9E3FF" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  up:'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="#3DDC84" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  down:'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="#FF7B7B" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>',

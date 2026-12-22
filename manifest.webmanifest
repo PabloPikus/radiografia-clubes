@@ -1,7 +1,7 @@
 {
   "id": "/radiografia-clubes/",
-  "name": "Radiografía de clubes",
-  "short_name": "Clubes",
+  "name": "Club360",
+  "short_name": "Club360",
   "description": "Radiografía rápida y completa de los clubes de fútbol de Sudamérica, Europa, México y Estados Unidos, para llegar preparado a cada reunión.",
   "lang": "es-AR",
   "dir": "ltr",
@@ -16,25 +16,25 @@
   ],
   "icons": [
     {
-      "src": "icons/icon-192.png",
+      "src": "icons/club360-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "icons/club360-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/maskable-192.png",
+      "src": "icons/club360-mask-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icons/maskable-512.png",
+      "src": "icons/club360-mask-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -47,7 +47,7 @@
       "url": "./#radar",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/club360-192.png",
           "sizes": "192x192"
         }
       ]
@@ -58,7 +58,7 @@
       "url": "./#jugadores",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/club360-192.png",
           "sizes": "192x192"
         }
       ]
@@ -69,7 +69,7 @@
       "url": "./#agenda",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/club360-192.png",
           "sizes": "192x192"
         }
       ]
@@ -80,7 +80,7 @@
       "url": "./#lista",
       "icons": [
         {
-          "src": "icons/icon-192.png",
+          "src": "icons/club360-192.png",
           "sizes": "192x192"
         }
       ]
@@ -88,14 +88,14 @@
   ],
   "screenshots": [
     {
-      "src": "icons/captura-celular.jpg",
+      "src": "icons/club360-celular.jpg",
       "sizes": "780x1688",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Mapa y países"
     },
     {
-      "src": "icons/captura-compu.jpg",
+      "src": "icons/club360-compu.jpg",
       "sizes": "1440x900",
       "type": "image/jpeg",
       "form_factor": "wide",

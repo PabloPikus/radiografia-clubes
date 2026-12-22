@@ -1,5 +1,5 @@
 'use strict';
-/* Radiografía de clubes · cruza la base, la actualización semanal, el perfil ampliado y los planteles. */
+/* Club360 · cruza la base, la actualización semanal, el perfil ampliado y los planteles. */
 const C_=cc=>S.meta.countries[cc], D_=id=>S.meta.divs[id];
 const LV=c=>(c&&S.live[c.id]&&S.live[c.id].data)||{};
 const PF=c=>(c&&S.perfil[c.id]&&S.perfil[c.id].data)||{};
@@ -190,4 +190,4 @@ function summary(c){const C=C_(c.c),d=D_(c.dv),s=c.s26,K=curC(c),L=LV(c),l=[`*${
  const y=youth(c);if(y.length)l.push(`Juveniles en selección: ${y.slice(0,6).map(x=>`${x.n} (${x.sel})`).join(', ')}`);
  if(fifaBan(c))l.push(`Figura en la lista de inhibidos de la FIFA al ${fifaAt()}`);
  const n=arr(L.noticias)[0];if(n&&n.titulo)l.push(`Última noticia: ${str(n.titulo)}${n.fecha?` (${str(n.fecha)})`:''}`);
- l.push(`Radiografía de clubes, datos al ${at(c)?dmy(at(c)):verD(c)}`);return l.join('\n')}
+ l.push(`Club360, datos al ${at(c)?dmy(at(c)):verD(c)}`);return l.join('\n')}
