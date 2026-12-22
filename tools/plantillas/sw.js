@@ -1,5 +1,5 @@
 /* Radiografía de clubes · funciona sin conexión. Generado por tools/armar.mjs: no editar a mano. */
-const V='__VER__',APP='rc-app-'+V,FOTOS='rc-fotos',MAXF=140,ESCUDOS='rc-escudos',MAXE=800;
+const V='__VER__',APP='rc-app-'+V,FOTOS='rc-fotos',MAXF=140,ESCUDOS='rc-escudos',MAXE=1200;
 const SHELL=__SHELL__;
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(APP);await c.addAll(SHELL.map(u=>new Request(u,{cache:'no-cache'})));await self.skipWaiting()})())});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('rc-app-')&&k!==APP)await caches.delete(k);await self.clients.claim();for(const c of await self.clients.matchAll({type:'window'}))c.postMessage({v:V})})())});

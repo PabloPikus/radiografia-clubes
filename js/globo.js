@@ -1,7 +1,9 @@
 'use strict';
 /* Radiografía de clubes · cielo y globo 3D (globe.gl). */
-/* dónde va el nombre de cada país: los chicos, sobre el mar */
-const LAB={AR:[-39,-66],BR:[-9,-49],CL:[-28,-75.5],UY:[-34,-51.5],CO:[4,-75.5],PY:[-22.8,-59],VE:[7.6,-64.5],PE:[-10,-77.5],BO:[-17.2,-64.6],GB:[54.9,-3.2],ES:[40.2,-3.8],IT:[43,12.6],FR:[46.7,2.5],PT:[36.3,-11.4],DE:[51.1,10.6],NL:[55.1,5],BE:[50.3,.3],GR:[38.3,22.8],MX:[23.6,-102.6],US:[39.5,-98.6]};
+/* dónde va el nombre de cada país. Con el globo lejos (LABF), los de Sudamérica se reparten sobre el mar para que entren todos */
+const LAB={AR:[-39,-66],BR:[-9,-49],CL:[-28,-75.5],UY:[-34,-51.5],CO:[4,-75.5],PY:[-22.8,-59],VE:[7.6,-64.5],PE:[-10,-77.5],BO:[-17.2,-64.6],GB:[52.4,-3],ES:[40.4,-1],IT:[43,12.6],FR:[46.5,2.2],PT:[39.4,-10.2],DE:[51.5,13.4],NL:[56,6.2],BE:[50.3,2.9],GR:[39,22.2],MX:[23.6,-102.6],US:[39.5,-98.6]};
+const LABF={AR:[-44.5,-69],BR:[-7,-48],CL:[-31,-83],UY:[-34.5,-39],CO:[2.5,-81],PY:[-26,-53],VE:[12.5,-61],PE:[-9.5,-85],BO:[-17.2,-65]};
+const labAt=(cc,far)=>(far&&LABF[cc])||LAB[cc];
 function stars(){const cv=$('#stars'),dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;cv.width=w*dpr;cv.height=h*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);
  const g=x.createRadialGradient(w*.5,h*.42,0,w*.5,h*.42,Math.max(w,h)*.8);g.addColorStop(0,'#071426');g.addColorStop(1,'#02050A');x.fillStyle=g;x.fillRect(0,0,w,h);
  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const n=Math.round(w*h/2600);
@@ -50,14 +52,18 @@ const pxDeg=alt=>S.G.height()/2/T25*FED/alt;
 const altFor=px=>Math.sqrt(1+(S.G.height()/2/T25/px)**2)-1;
 function setOff(y){OFF=Math.abs(y)<.5?0:y;S.G.globeOffset([0,-OFF])}
 function centerTo(k,ms){const G=S.G;if(!G)return;CENT=k;cancelAnimationFrame(offR);const to=DESK.matches?0:G.height()*(.5-k),from=OFF;if(!ms||RM){setOff(to);return}const t0=performance.now(),f=n=>{const t=Math.min(1,Math.max(0,(n-t0)/ms));setOff(from+(to-from)*(1-(1-t)**3));if(t<1)offR=requestAnimationFrame(f)};offR=requestAnimationFrame(f)}
-function fitPov(cc,k){const l=S.clubs.filter(c=>c.c===cc).map(c=>c.ll),a=l.map(x=>x[0]),b=l.map(x=>x[1]),n=Math.min(...a),m=Math.max(...a),w=Math.min(...b),e=Math.max(...b),lat=(n+m)/2;
+/* para encuadrar un país se dejan afuera los pocos clubes muy alejados del resto (Azores y Madeira en Portugal) */
+function mainland(l){const md=a=>[...a].sort((x,y)=>x-y)[a.length>>1],la=md(l.map(x=>x[0])),lo=md(l.map(x=>x[1])),q=Math.cos(la*FED),d=l.map(x=>Math.hypot(x[0]-la,(x[1]-lo)*q)),lim=Math.max(4,[...d].sort((x,y)=>x-y)[Math.floor((l.length-1)*.8)]*2.2),k=l.filter((_,i)=>d[i]<=lim);return k.length>=l.length*.75?k:l}
+function fitPov(cc,k){const l=mainland(S.clubs.filter(c=>c.c===cc).map(c=>c.ll)),a=l.map(x=>x[0]),b=l.map(x=>x[1]),n=Math.min(...a),m=Math.max(...a),w=Math.min(...b),e=Math.max(...b),lat=(n+m)/2;
  const W=S.G.width()*(DESK.matches?.3:.76),H=S.G.height()*(DESK.matches?.62:k==='division'?.17:.25),px=Math.min(H/Math.max(1.6,m-n),W/Math.max(1.6,(e-w)*Math.cos(lat*FED)));return {lat,lng:(w+e)/2,altitude:Math.max(.09,Math.min(1.3,S.G.height()/2/T25*FED/px))}}
 const homePov=()=>{const r=REG.find(x=>x.k===S.reg)||REG[0];return {lat:r.pov[0],lng:r.pov[1],altitude:DESK.matches?r.pov[2]:fitAlt(r.pov[3],'home')}};
+/* los países de la región elegida tienen prioridad cuando dos nombres se pisan */
+const regFirst=(a,b)=>(regOf(a.cc)!==S.reg)-(regOf(b.cc)!==S.reg);
 function setLab(l){S.lab=l;S.labK='';S.G.htmlElementsData(l)}
 function globeFor(v,instant){const G=S.G;if(!G)return;
  const show=GV.has(v.k)||DESK.matches&&v.k==='club';if(!show){S.selC=null;mapMode(false);G.pauseAnimation();return}
  const ms=instant||RM?0:1500,ctl=G.controls();G.resumeAnimation();document.body.classList.remove('mapa');mapText(v);centerTo(CEN[v.k]||.31,ms/2);
- if(v.k==='home'){S.selC=null;ctl.autoRotate=!RM&&S.reg==='sa';G.ringsData([]);setLab(CC.map(cc=>({cc,lat:LAB[cc][0],lng:LAB[cc][1]})));G.pointOfView(homePov(),ms)}
+ if(v.k==='home'){S.selC=null;ctl.autoRotate=!RM&&S.reg==='sa';G.ringsData([]);S.far=homePov().altitude>1.15;setLab(CC.map(cc=>({cc,lat:labAt(cc,S.far)[0],lng:labAt(cc,S.far)[1]})).sort(regFirst));G.pointOfView(homePov(),ms)}
  else{ctl.autoRotate=false;S.selC=v.cc;const C=C_(v.cc),L=v.k==='club'?[S.by[v.id]]:S.clubs.filter(c=>v.k==='division'?c.dv===v.id:c.c===v.cc).sort((a,b)=>D_(a.dv).tier-D_(b.dv).tier||a.s26.pos-b.s26.pos);
   setLab(L.map(c=>({club:c,lat:c.ll[0],lng:c.ll[1]})));
   if(v.k==='club'){const c=S.by[v.id];G.ringsData([c]);G.pointOfView({lat:c.ll[0],lng:c.ll[1],altitude:Math.min(fitPov(v.cc,'country').altitude,1)},ms)}
@@ -67,11 +73,12 @@ function globeFor(v,instant){const G=S.G;if(!G)return;
 /* nombres y escudos sobre el globo: se muestran los que entran sin pisarse; al acercar aparecen más */
 function declutter(){const G=S.G,l=S.lab;if(!G||!l||!l.length||document.hidden||!(GV.has(S.view.k)||DESK.matches&&S.view.k==='club'))return;
  const o=G.pointOfView(),W=G.width(),H=G.height(),key=[o.lat.toFixed(2),o.lng.toFixed(2),o.altitude.toFixed(3),OFF|0,W,H].join();if(key===S.labK&&l.every(d=>d.w))return;S.labK=key;
+ const far=o.altitude>1.15;if(S.view.k==='home'&&far!==S.far){S.far=far;for(const d of l){const p=labAt(d.cc,far);d.lat=p[0];d.lng=p[1]}G.htmlElementsData([...l])}
  const la=o.lat*FED,lo=o.lng*FED,hz=1/(1+o.altitude)+.05,put=[];
  for(const d of l){if(!d.el)continue;const a=d.lat*FED;let on=!(d.back=Math.sin(la)*Math.sin(a)+Math.cos(la)*Math.cos(a)*Math.cos(d.lng*FED-lo)<=hz);const back=d.back;
   if(on){if(!d.w){d.w=d.el.offsetWidth;d.h=d.el.offsetHeight}const s=G.getScreenCoords(d.lat,d.lng,.015),w=d.w/2+2,h=d.h/2+2,r=d.r=[s.x-w,s.y-h,s.x+w,s.y+h];
    if(r[2]<0||r[0]>W||r[3]<0||r[1]>H||put.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))on=false;else put.push(r)}
-  d.on=on;d.el.classList.toggle('off',!on);d.el.classList.toggle('back',back)}}
+  d.on=on;d.el.classList.toggle('off',!on);d.el.classList.toggle('gbk',back)}}
 
 /* mapa completo (celular): el panel baja y el globo queda libre */
 const mapText=v=>{const b=$('#mapUp b');if(b)b.textContent=v.k==='home'?'Ver países':v.k==='country'?`Ver ${C_(v.cc).name}`:'Ver clubes';$$('#mapbar [data-reg]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.reg===S.reg)))};
@@ -80,7 +87,7 @@ function mapMode(on){const b=document.body,G=S.G;if(!G)return;if(DESK.matches||!
  if(on){$('#page').scrollTop=0;onScroll();mapText(S.view);centerTo(.47,420);const px=Math.min(G.width()*.46,G.height()*.36);if(radPx(G.pointOfView().altitude)<px)zoomTo(altFor(px),420)}
  else{centerTo(CEN[S.view.k]||.31,420);if(S.view.k==='home'){const r=regAt(G.pointOfView());if(r!==S.reg)setReg(r,false);zoomTo(Math.max(G.pointOfView().altitude,homePov().altitude),420)}else if(GV.has(S.view.k))globeFor(S.view)}}
 let zR=0;function zoomTo(alt,ms){const G=S.G,a=G.pointOfView().altitude;cancelAnimationFrame(zR);if(!ms||RM){G.pointOfView({altitude:alt});return}const t0=performance.now(),f=n=>{const t=Math.min(1,Math.max(0,(n-t0)/ms));G.pointOfView({altitude:a+(alt-a)*(1-(1-t)**3)});if(t<1)zR=requestAnimationFrame(f)};zR=requestAnimationFrame(f)}
-function setReg(k,fly){S.reg=k;LS.set('reg',k);$$('[data-reg]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.reg===k)));const t=$('#ctiles');if(t)t.innerHTML=countryTiles();if(fly&&S.G&&S.view.k==='home'){const m=document.body.classList.contains('mapa'),p=homePov();S.G.controls().autoRotate=!RM&&!m&&k==='sa';if(m)p.altitude=Math.min(p.altitude,altFor(Math.min(S.G.width()*.46,S.G.height()*.36)));S.G.pointOfView(p,RM?0:1200)}}
+function setReg(k,fly){S.reg=k;LS.set('reg',k);if(fly)cancelAnimationFrame(zR);if(S.view.k==='home'){S.lab.sort(regFirst);S.labK=''}$$('[data-reg]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.reg===k)));const t=$('#ctiles');if(t)t.innerHTML=countryTiles();if(fly&&S.G&&S.view.k==='home'){const m=document.body.classList.contains('mapa'),p=homePov();S.G.controls().autoRotate=!RM&&!m&&k==='sa';if(m)p.altitude=Math.min(p.altitude,altFor(Math.min(S.G.width()*.46,S.G.height()*.36)));S.G.pointOfView(p,RM?0:1200)}}
 document.addEventListener('visibilitychange',()=>{if(!S.G)return;if(document.hidden)S.G.pauseAnimation();else globeResume()});
 const globeResume=()=>{if(S.G&&(GV.has(S.view.k)||DESK.matches&&S.view.k==='club'))S.G.resumeAnimation()};
 

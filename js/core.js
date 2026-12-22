@@ -10,8 +10,11 @@ const DESK=matchMedia('(min-width: 1000px)');
 /* países que están en la app: se llena con la base, en el orden en que vienen */
 const CC=[];
 /* regiones: latitud, longitud y altura de la cámara en la computadora y en el celular */
-const REG=[{k:'sa',t:'Sudamérica',pov:[-14,-60,2.05,2.35]},{k:'eu',t:'Europa',pov:[46.5,5.5,.62,.44]},{k:'na',t:'Norteamérica',pov:[32,-98,.95,.72]}];
+const REG=[{k:'sa',t:'Sudamérica',pov:[-14,-60,2.05,2.35]},{k:'eu',t:'Europa',pov:[46,7,.62,.54]},{k:'na',t:'Norteamérica',pov:[32,-98,.95,.72]}];
 const regOf=cc=>(S.meta.countries[cc]||{}).reg||'sa';
+const isReg=k=>REG.some(r=>r.k===k);
+/* filtros por país o por región: '' es todo, 'eu' una región y 'ES' un país */
+const okCC=(sel,cc)=>!sel||sel===cc||(isReg(sel)&&!isReg(cc)&&regOf(cc)===sel);
 /* de dónde salen los datos: 'pwa' (app instalable, datos con código), 'claude' (artifact), 'archivo' (un solo archivo) */
 const MODE=(document.querySelector('meta[name=rc-modo]')||{}).content||'claude';
 const PWA=MODE==='pwa';
@@ -50,7 +53,7 @@ function lead(s){s=str(s);if(!s)return ['',''];
  const t=s.replace(/^((?:Dr|Dra|Ing|Lic|Cr|Cdor|Arq|Prof|Esc)\.)\s/,'$1\u00a0');
  const m=t.match(/^(.{2,80}?)(?=\s*\(|[.;:](?:\s|$)|,\s|\s+(?:tras|desde|hasta|con contrato|quien|que|según)\s)/);
  const a=(m?m[1]:t).replace(/\u00a0/g,' ').trim();let r=t.slice((m?m[1]:t).length).replace(/\u00a0/g,' ').trim();
- if(r.startsWith('(')){let d=0,i=0;for(;i<r.length;i++){if(r[i]==='(')d++;if(r[i]===')'&&!--d)break}r=r.slice(1,i)+(r.slice(i+1).replace(/^\s*\.?\s*/,m0=>i<r.length-1&&/[.]/.test(m0)?'. ':' '))}
+ if(r.startsWith('(')){let d=0,i=0;for(;i<r.length;i++){if(r[i]==='(')d++;if(r[i]===')'&&!--d)break}const q=r.slice(i+1),p=q.match(/^\s*;\s*(.*)$/s);r=r.slice(1,i)+(p?'. '+cap1(p[1]):q.replace(/^\s*\.?\s*/,m0=>i<r.length-1&&/[.]/.test(m0)?'. ':' '))}
  r=r.replace(/^[.,;:]\s*/,'').trim();return [a,cap1(r)]}
 /* corta en un límite de oración para que nada quede partido */
 function brief1(s,n=170){s=str(s);if(s.length<=n)return s;const c=s.slice(0,n+1);const i=Math.max(c.lastIndexOf('. '),c.lastIndexOf('; '));let o=i>n*.45?c.slice(0,i+1):c.slice(0,c.lastIndexOf(' '))+'…';
@@ -118,13 +121,16 @@ const FLAG={
  GR:'<rect width="30" height="20" fill="#fff"/><path d="M0 0h30v2.220H0zM0 4.440h30v2.220H0zM0 8.890h30v2.220H0zM0 13.330h30v2.220H0zM0 17.780h30V20H0z" fill="#0D5EAF"/><rect width="11.110" height="11.110" fill="#0D5EAF"/><path d="M4.440 0h2.220v11.110H4.440zM0 4.440h11.110v2.220H0z" fill="#fff"/>',
  MX:'<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#006341"/><rect x="20" width="10" height="20" fill="#C8102E"/><circle cx="15" cy="10" r="2.500" fill="#8C6A2F"/>',
  US:`<rect width="30" height="20" fill="#fff"/><path d="${[0,2,4,6,8,10,12].map(i=>`M0 ${(i*1.5385).toFixed(2)}h30v1.54H0z`).join('')}" fill="#B31942"/><rect width="12.500" height="10.770" fill="#0A3161"/><g fill="#fff">${[1.8,4.1,6.4,8.7].flatMap((y,j)=>[1.700,4,6.300,8.600,10.900].slice(0,j%2?4:5).map(x=>`<circle cx="${x+(j%2?1.15:0)}" cy="${y}" r=".6"/>`)).join('')}</g>`,
+ CA:'<rect width="30" height="20" fill="#fff"/><path d="M0 0h7.500v20H0zM22.500 0H30v20h-7.500z" fill="#D80621"/><path d="m15 3.300 1.100 2.200 1.500-.8-.6 3.100 1.500-1.600.4 1 1.900-.3-.7 2 .9.500-3.200 2.700.3 1.100-2.900-.5.100 3h-.6l.1-3-2.900.5.300-1.100-3.200-2.700.9-.5-.7-2 1.900.3.400-1 1.500 1.600-.6-3.100 1.500.8z" fill="#D80621"/>',
  BO:'<rect width="30" height="20" fill="#F9E300"/><rect width="30" height="6.670" fill="#D52B1E"/><rect y="13.330" width="30" height="6.670" fill="#007934"/>'};
 const flag=(cc,w=24)=>`<svg width="${w}" height="${Math.round(w*2/3)}" viewBox="0 0 30 20" aria-hidden="true">${FLAG[cc]||''}</svg>`;
 /* nacionalidades (código FIFA → país en español) */
-const NAT={ARG:'Argentina',BRA:'Brasil',URU:'Uruguay',CHI:'Chile',COL:'Colombia',PAR:'Paraguay',VEN:'Venezuela',ECU:'Ecuador',PER:'Perú',BOL:'Bolivia',PAN:'Panamá',USA:'Estados Unidos',MEX:'México',ITA:'Italia',ESP:'España',POR:'Portugal',SYR:'Siria',ARM:'Armenia',PLE:'Palestina',CIV:'Costa de Marfil',NGA:'Nigeria',HON:'Honduras',PUR:'Puerto Rico',SVN:'Eslovenia',JPN:'Japón',IRL:'Irlanda',SUI:'Suiza',HAI:'Haití',AUS:'Australia',CPV:'Cabo Verde',CRC:'Costa Rica',SWE:'Suecia',NZL:'Nueva Zelanda',GHA:'Ghana',ENG:'Inglaterra',ANG:'Angola',CHN:'China',GUI:'Guinea',MAR:'Marruecos',NED:'Países Bajos',BEL:'Bélgica',CRO:'Croacia',DEN:'Dinamarca',SEN:'Senegal',GNB:'Guinea-Bisáu',LTU:'Lituania',SLV:'El Salvador',FRA:'Francia',GER:'Alemania',CMR:'Camerún',GUA:'Guatemala',NCA:'Nicaragua',DOM:'República Dominicana',CUB:'Cuba',CUW:'Curazao',MLI:'Malí',COD:'Congo',GAM:'Gambia',TUR:'Turquía',RUS:'Rusia',KOR:'Corea del Sur',EQG:'Guinea Ecuatorial'};
-const N2={ARG:'AR',BRA:'BR',URU:'UY',CHI:'CL',COL:'CO',PAR:'PY',VEN:'VE',ECU:'EC',PER:'PE',BOL:'BO'};
-const C2N={AR:'ARG',BR:'BRA',UY:'URU',CL:'CHI',CO:'COL',PY:'PAR',VE:'VEN'};
-const natFlag=k=>N2[k]?flag(N2[k],18):'';
+const NAT={ARG:'Argentina',BRA:'Brasil',URU:'Uruguay',CHI:'Chile',COL:'Colombia',PAR:'Paraguay',VEN:'Venezuela',ECU:'Ecuador',PER:'Perú',BOL:'Bolivia',PAN:'Panamá',USA:'Estados Unidos',MEX:'México',ITA:'Italia',ESP:'España',POR:'Portugal',SYR:'Siria',ARM:'Armenia',PLE:'Palestina',CIV:'Costa de Marfil',NGA:'Nigeria',HON:'Honduras',PUR:'Puerto Rico',SVN:'Eslovenia',JPN:'Japón',IRL:'Irlanda',SUI:'Suiza',HAI:'Haití',AUS:'Australia',CPV:'Cabo Verde',CRC:'Costa Rica',SWE:'Suecia',NZL:'Nueva Zelanda',GHA:'Ghana',ENG:'Inglaterra',ANG:'Angola',CHN:'China',GUI:'Guinea',MAR:'Marruecos',NED:'Países Bajos',BEL:'Bélgica',CRO:'Croacia',DEN:'Dinamarca',SEN:'Senegal',GNB:'Guinea-Bisáu',LTU:'Lituania',SLV:'El Salvador',FRA:'Francia',GER:'Alemania',CMR:'Camerún',GUA:'Guatemala',NCA:'Nicaragua',DOM:'República Dominicana',CUB:'Cuba',CUW:'Curazao',MLI:'Malí',COD:'RD del Congo',GAM:'Gambia',TUR:'Turquía',RUS:'Rusia',KOR:'Corea del Sur',EQG:'Guinea Ecuatorial',ALB:'Albania',ALG:'Argelia',ATG:'Antigua y Barbuda',AUT:'Austria',AZE:'Azerbaiyán',BDI:'Burundi',BEN:'Benín',BES:'Bonaire',BFA:'Burkina Faso',BIH:'Bosnia y Herzegovina',BLR:'Bielorrusia',BUL:'Bulgaria',CAN:'Canadá',CGO:'Congo',CHA:'Chad',COM:'Comoras',CTA:'República Centroafricana',CYP:'Chipre',CZE:'República Checa',EGY:'Egipto',ERI:'Eritrea',EST:'Estonia',FIN:'Finlandia',GAB:'Gabón',GEO:'Georgia',GLP:'Guadalupe',GRE:'Grecia',GRN:'Granada',GUF:'Guayana Francesa',GUY:'Guyana',HUN:'Hungría',IDN:'Indonesia',IRN:'Irán',IRQ:'Irak',ISL:'Islandia',ISR:'Israel',JAM:'Jamaica',JOR:'Jordania',KAZ:'Kazajistán',KEN:'Kenia',KSA:'Arabia Saudita',KVX:'Kosovo',LBY:'Libia',LCA:'Santa Lucía',LUX:'Luxemburgo',LVA:'Letonia',MAD:'Madagascar',MAS:'Malasia',MDA:'Moldavia',MKD:'Macedonia del Norte',MLT:'Malta',MNE:'Montenegro',MOZ:'Mozambique',MRI:'Mauricio',MTN:'Mauritania',MTQ:'Martinica',NIG:'Níger',NIR:'Irlanda del Norte',NOR:'Noruega',PHI:'Filipinas',POL:'Polonia',ROU:'Rumania',RSA:'Sudáfrica',RWA:'Ruanda',SCO:'Escocia',SLE:'Sierra Leona',SRB:'Serbia',SUR:'Surinam',SVK:'Eslovaquia',TAN:'Tanzania',THA:'Tailandia',TOG:'Togo',TRI:'Trinidad y Tobago',TUN:'Túnez',UGA:'Uganda',UKR:'Ucrania',UZB:'Uzbekistán',VIN:'San Vicente y las Granadinas',WAL:'Gales',ZAM:'Zambia',ZIM:'Zimbabue'};
+const N2={ARG:'AR',BRA:'BR',URU:'UY',CHI:'CL',COL:'CO',PAR:'PY',VEN:'VE',ECU:'EC',PER:'PE',BOL:'BO',ENG:'GB',ESP:'ES',ITA:'IT',FRA:'FR',POR:'PT',GER:'DE',NED:'NL',BEL:'BE',GRE:'GR',MEX:'MX',USA:'US',CAN:'CA'};
+const C2N={AR:'ARG',BR:'BRA',UY:'URU',CL:'CHI',CO:'COL',PY:'PAR',VE:'VEN',PE:'PER',BO:'BOL',GB:'ENG',ES:'ESP',IT:'ITA',FR:'FRA',PT:'POR',DE:'GER',NL:'NED',BE:'BEL',GR:'GRE',MX:'MEX',US:'USA'};
+/* nombre del país → código de la FIFA */
+const N2C=Object.fromEntries(Object.entries(NAT).map(([k,v])=>[v,k]));
+const natFlag=(k,w=18)=>N2[k]?flag(N2[k],w):'';
 const POSN=['Arquero','Defensor','Mediocampista','Delantero'],POSP=['Arqueros','Defensores','Mediocampistas','Delanteros'],POSA=['ARQ','DEF','MED','DEL'];
 
 /* ---------- íconos ---------- */

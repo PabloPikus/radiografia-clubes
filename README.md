@@ -1,6 +1,6 @@
 # Radiografía de clubes
 
-App instalable (celular, tablet y computadora) con la radiografía de 260 clubes de fútbol de Argentina, Brasil, Chile, Colombia, Paraguay, Uruguay y Venezuela.
+App instalable (celular, tablet y computadora) con la radiografía de 506 clubes de fútbol de 20 países: Argentina, Bolivia, Brasil, Chile, Colombia, Paraguay, Perú, Uruguay, Venezuela, Inglaterra, España, Italia, Francia, Portugal, Alemania, Países Bajos, Bélgica, Grecia, México y Estados Unidos.
 
 **Abrirla:** https://pablopikus.github.io/radiografia-clubes/ (pide un código de acceso).
 
@@ -31,4 +31,4 @@ Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node
 
 ## Créditos
 
-Planteles e historial: Wikipedia (CC BY-SA 4.0). Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografía: Barlow (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.
+Planteles, mercado e historial: Wikipedia (CC BY-SA 4.0). Resultados y calendario: ESPN. Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografía: Barlow (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.

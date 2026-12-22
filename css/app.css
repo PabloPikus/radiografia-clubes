@@ -45,7 +45,8 @@ svg{flex:none;display:block}
 .gcr{position:relative;padding:2px;filter:drop-shadow(0 1px 4px rgba(0,0,0,.75))}
 .gcr::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--k);border:1.500px solid rgba(255,255,255,.85);opacity:0}
 .gl .gcr.off{opacity:1;transform:none;filter:none}.gcr.off>*{opacity:0}.gcr.off::after{opacity:1}
-.gl .back,.gl .gcr.back{opacity:0}
+/* detrás del globo (no usar la clase .back, que es la del botón de volver) */
+.gl .gbk,.gl .gcr.gbk{opacity:0}
 @media(min-width:1000px){.gl button:not(.off){pointer-events:auto}
  .glab{gap:1px;padding:6px 12px 5px;border-radius:13px;background:rgba(3,7,13,.72);border:1px solid rgba(108,195,255,.5);font:700 18px/1 var(--hd);text-shadow:none}
  .glab small{font:500 12px/1.2 var(--bd);color:var(--ac2)}.glab:hover{background:rgba(16,40,64,.92)}.gcr:hover{transform:scale(1.25)}}
@@ -130,9 +131,9 @@ button.li:active,a.li:active{background:rgba(108,195,255,.1)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .cchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 7px;border-radius:999px;background:var(--pn3);border:1px solid var(--ln);font-size:15px;font-weight:500;max-width:100%}
 .cchip:hover{border-color:rgba(108,195,255,.6)}
-.cchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cchip small{font-weight:600;font-size:13.5px;color:var(--ac2);flex:none}
 .pchips{display:flex;flex-wrap:wrap;gap:6px}
-.pchip{padding:7px 11px;border-radius:10px;background:var(--pn3);font-size:14.5px;line-height:1.3}
+.pchip{padding:7px 11px;border-radius:10px;background:var(--pn3);font-size:14.5px;line-height:1.3}.pchip small{margin-left:7px;color:var(--mu);font-size:13px}button.pchip{min-height:40px}
 /* fila de opciones que se desliza */
 .rail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--pad));padding:2px var(--pad);scroll-padding:0 var(--pad);-webkit-overflow-scrolling:touch}
 .rail::-webkit-scrollbar{display:none}
@@ -256,6 +257,14 @@ table.tb{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
 .tb td:first-child{font:700 17px var(--hd);color:var(--mu)}
 .tb tr.up td:first-child{color:var(--ok)}.tb tr.dn td:first-child{color:var(--bad)}
 .tb .cl{display:flex;align-items:center;gap:9px;font-weight:600;min-height:44px}
+
+/* zonas de la tabla (copas, promoción y descenso): barra llena si es directo, cortada si depende de otro partido */
+.tb td[data-z]{background:linear-gradient(var(--z),var(--z)) 0 50%/4px 74% no-repeat;padding-left:12px}
+.tb td[data-z=h]{background:repeating-linear-gradient(var(--z) 0 5px,transparent 5px 9px) 0 50%/4px 74% no-repeat}
+.tile .ft b[data-z]{position:relative;padding-left:11px}
+.tile .ft b[data-z]::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:4px;border-radius:2px;background:var(--z)}
+.tile .ft b[data-z=h]::before{background:repeating-linear-gradient(var(--z) 0 5px,transparent 5px 8px)}
+.zl{margin-top:14px}.zl i[data-z]{width:4px;height:13px;border-radius:2px;margin-right:7px;vertical-align:-2px;background:var(--z)}.zl i[data-z=h]{background:repeating-linear-gradient(var(--z) 0 5px,transparent 5px 8px)}
 
 /* ---------- club ---------- */
 body[data-v=club] #view{--ch:calc(56px + var(--st));padding-top:0}
@@ -450,6 +459,7 @@ html[data-nav=back]::view-transition-new(page){animation-name:vl}
 @media(min-width:1000px) and (max-width:1240px){#dock a{padding:0 10px;font-size:14px;gap:6px}.brand b span{display:none}.find{width:180px}.find .kbd{display:none}}
 @media(max-width:360px){.brand b span{display:none}#dock a{font-size:11px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
+@media(max-width:999px){.cols>*+*{margin-top:20px}}
 /* listas desplegables del plantel */
 .dts{display:grid;gap:9px}
 details.dt>summary{list-style:none;cursor:pointer}

@@ -1,7 +1,7 @@
 'use strict';
 /* Radiografía de clubes · funciones con Claude (solo dentro del artifact) y lectura en voz alta. */
 function aiUI(){const on=!!S.sample;$$('[data-ai]').forEach(b=>{b.hidden=!on})}
-function baseBrief(c){const C=C_(c.c),d=D_(c.dv),s=c.s26,K=curC(c);return [`Club: ${c.fn||c.n} (${c.city}, ${C.name}). Categoría 2026: ${d.name}.`,K.pres?`Presidente (último dato): ${K.pres}.`:'',K.dt?`DT (último dato): ${K.dt}.`:'',`Temporada 2026: ${s.pos}.º de ${s.of} (${s.t}), ${s.pts} pts.`,c.movTxt?`${c.movTxt}.`:'',arr(c.q27).length?`Copas 2027: ${c.q27.join(', ')}.`:''].filter(Boolean).join(' ')}
+function baseBrief(c){const C=C_(c.c),d=D_(c.dv),s=c.s26,K=curC(c);return [`Club: ${c.fn||c.n} (${c.city}, ${C.name}). Categoría: ${d.name}.`,K.pres?`Presidente (último dato): ${K.pres}.`:'',K.dt?`DT (último dato): ${K.dt}.`:'',`${s.t}: ${s.pos}.º de ${s.of}, ${s.pts} pts.`,c.movTxt?`${c.movTxt}.`:'',arr(c.q27).length?`Copas: ${c.q27.join(', ')}.`:''].filter(Boolean).join(' ')}
 function promptRefresh(c){return `Sos analista de inteligencia deportiva de una agencia que representa futbolistas y asesora clubes. Hoy es ${todayStr()}.
 Investigá en la web, con fuentes recientes y confiables, la situación ACTUAL del club ${c.fn||c.n} (${C_(c.c).name}).
 Datos base que ya tenemos (pueden estar desactualizados; verificalos): ${baseBrief(c)}
@@ -34,7 +34,7 @@ function loadBrief(c){if(S.brief[c.id])return;loadPriv('briefs',c.id).then(b=>{i
 
 /* ---------- lectura en voz alta ---------- */
 function speechLines(c){const C=C_(c.c),d=D_(c.dv),K=curC(c),L=LV(c),l=[`${c.n}, de ${C.name}. Juega en ${d.name}.`];if(K.pres)l.push(`El presidente es ${K.pres}.`);if(K.dt)l.push(`El entrenador es ${K.dt}.`);l.push(seasonLine(c));
- if(arr(c.q27).length)l.push(`En 2027 juega ${joinY(c.q27)}.`);const nd=arr(L.necesidades).map(str).filter(Boolean).slice(0,3);if(nd.length)l.push(`Está buscando: ${nd.map(x=>x.replace(/\(.*?\)/g,'')).join('. ')}.`);const y=youth(c);if(y.length)l.push(`Tiene ${plural(y.length,'futbolista','futbolistas')} en selecciones: ${joinY(y.slice(0,4).map(x=>x.n))}.`);if(fifaBan(c))l.push('Figura en la lista de inhibidos de la FIFA.');
+ if(arr(c.q27).length)l.push(`${cupSay(c)}.`);const nd=arr(L.necesidades).map(str).filter(Boolean).slice(0,3);if(nd.length)l.push(`Está buscando: ${nd.map(x=>x.replace(/\(.*?\)/g,'')).join('. ')}.`);const y=youth(c);if(y.length)l.push(`Tiene ${plural(y.length,'futbolista','futbolistas')} en selecciones: ${joinY(y.slice(0,4).map(x=>x.n))}.`);if(fifaBan(c))l.push('Figura en la lista de inhibidos de la FIFA.');
  for(const n of arr(L.noticias).filter(n=>n&&n.titulo).slice(0,2))l.push(`${str(n.titulo)}. ${str(n.resumen)}`);let t=0;return l.filter(x=>{t+=x.length;return t<1900}).map(text=>({text,language:'es'}))}
 async function speak(c){if(!S.tts)return;if(S.speaking){try{S.tts.stop()}catch(e){}return}try{await S.tts.speak(speechLines(c))}catch(e){if(e&&e.code==='not_granted'){S.tts=null;ttsUI()}}}
 function ttsUI(){$$('[data-tts]').forEach(b=>{b.hidden=!S.tts;const s=$('span',b);if(s)s.textContent=S.speaking?'Detener':'Escuchar'})}
@@ -50,7 +50,7 @@ function caps(){const use=n=>{try{return window.claude&&window.claude.use?Promis
   for(const k of ['notes','contacts','meets']){const col=privCol(k);if(!col)continue;try{col.onSnapshot(s=>{S.P[k]=s.docs.map(d=>({id:d.id,...d.data()}));paintMio()},()=>{})}catch(e){}}};
  use('user').then(async u=>{if(!u)return;try{S.uid=await u.id()}catch(e){}priv()});
  use('db').then(db=>{if(!db)return;S.db=db;const sub=(col,f)=>{try{db.collection(col).onSnapshot(s=>{f(s.docs);later()},()=>{})}catch(e){}};
-  sub('estado',ds=>{const e={};for(const d of ds){const x=d.data();if(x)e[d.id]=x}S.estado=e});
+  sub('estado',ds=>{const e={};for(const d of ds){const x=d.data();if(x)e[d.id]=x}S.estado=e;applyTables()});
   sub('clubs',ds=>{for(const d of ds){const x=d.data();if(x&&x.data&&S.by[d.id]){const cur=S.live[d.id];if(!cur||cur.at<=x.at)S.live[d.id]=x}}});
   sub('perfil',ds=>{for(const d of ds){const x=d.data();if(x&&x.data&&S.by[d.id])S.perfil[d.id]=x}});priv()});
  use('sample').then(async s=>{if(!s)return;S.sample=s;try{const l=await s.limits();S.canSearch=!!(l&&l.webSearch)}catch(e){}$('#aiDot').hidden=false;aiUI()});
