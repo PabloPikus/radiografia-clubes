@@ -73,7 +73,21 @@ function shieldArt(p,a,b,c){let s=`<rect width="48" height="48" fill="${a}"/>`;
  else if(p==='p')s+=`<path d="M4 5h40v5.500H4z" fill="${b}" opacity=".9"/>`;
  else s+=`<path d="M46 14v34H12z" fill="${b}"/>`;
  return s}
-function badge(c,sz,cls=''){const col=(c.pc||c.col).map(h=>HEX.test(h)?h:'#345'),[a,b,d]=col,p=c.pt||'',ab=(c.ab||c.n.slice(0,3)).toUpperCase();
+/* escudo real: se enlaza la imagen publicada en Wikimedia Commons o Wikipedia (unos pocos, en Flashscore).
+   Si no carga, prueba la dirección siguiente y, si no queda ninguna, dibuja la insignia con los colores del club */
+const CRX=new Set(),CRK=new Set();
+const crURLs=(p,small)=>{if(p.slice(0,2)==='F:')return ['https://static.flashscore.com/res/image/data/'+p.slice(2)];const w=(h,q)=>`https://${h}.wikimedia.org/wikipedia/${q}`;if(!/\/thumb\//.test(p))return [w('upload',p)];const s=p.replace('/250px-','/120px-');return small?[w('thumb',s),w('upload',s)]:[w('thumb',p),w('upload',p),w('thumb',s)]};
+function crest(c,sz){if(MODE==='claude')return null;const e=EN(c).cr||[];for(let i=0;i<e.length;i+=2)for(const u of crURLs(e[i],sz<=48))if(!CRX.has(u))return {u,k:e[i+1]};return null}
+function badge(c,sz,cls=''){const r=crest(c,sz);if(!r)return drawn(c,sz,cls);
+ return `<span class="bdg real ${r.k} ${cls}${CRK.has(r.u)?' on':''}" style="width:${sz}px;height:${sz}px" data-cr="${esc(c.id)}" data-sz="${sz}" data-cl="${cls}"><img src="${esc(r.u)}" alt="Escudo de ${esc(c.n)}" decoding="async"></span>`}
+const crOf=e=>{const i=e.target,p=i&&i.tagName==='IMG'&&i.parentNode;return p&&p.dataset&&p.dataset.cr?p:null};
+document.addEventListener('load',e=>{const p=crOf(e);if(p){CRK.add(e.target.getAttribute('src'));p.classList.add('on')}},true);
+document.addEventListener('error',e=>{const p=crOf(e);if(!p)return;CRX.add(e.target.getAttribute('src'));const c=S.by[p.dataset.cr];if(c)p.outerHTML=badge(c,+p.dataset.sz,p.dataset.cl)},true);
+addEventListener('online',()=>{if(CRX.size){CRX.clear();refreshView()}});
+/* de dónde sale el escudo, para el pie de la ficha */
+function crestCredit(c){const r=crest(c,92);if(!r)return 'La insignia es una creación para esta app, no el escudo oficial.';const m=r.u.match(/\/wikipedia\/([a-z]+)\/(?:thumb\/)?\w\/\w\w\/([^/]+)/),com=m&&m[1]==='commons';
+ return `Escudo: <a href="${esc(m?`https://${com?'commons.wikimedia':m[1]+'.wikipedia'}.org/wiki/File:${m[2]}`:'https://www.flashscore.com/')}" target="_blank" rel="noopener">${com?'Wikimedia Commons':m?'Wikipedia':'Flashscore'}</a>. Es marca del club y acá solo lo identifica.`}
+function drawn(c,sz,cls=''){const col=(c.pc||c.col).map(h=>HEX.test(h)?h:'#345'),[a,b,d]=col,p=c.pt||'',ab=(c.ab||c.n.slice(0,3)).toUpperCase();
  const plate=/[vhkmsV]/.test(p)||(p==='c'&&d);const fs=ab.length>3?13:ab.length<3?18:15.5;
  const t=plate?`<rect x="4" y="17.300" width="40" height="15.400" fill="#0A1119" opacity=".9"/><text x="24" y="30.300" fill="#fff" font-size="${fs}" class="bt">${esc(ab)}</text>`
   :`<text x="${p?24:21.5}" y="${p==='c'?28.3:p==='p'?31.5:27.5}" fill="${onInk(p==='c'?b:a)}" font-size="${fs+(p==='p'?1.5:0)}" class="bt">${esc(ab)}</text>`;

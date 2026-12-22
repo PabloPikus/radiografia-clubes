@@ -38,6 +38,12 @@ function ptrInit(){const p=$('#page'),r=$('#ptr');let y0=null,d=0;p.addEventList
  p.addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d>0&&p.scrollTop<=0){r.style.transition='none';r.style.transform=`translateY(${Math.min(d*.5,96)-70}px) rotate(${d*1.6}deg)`}},{passive:true});
  p.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;r.style.transition='transform .25s';if(d>150){buzz();r.style.transform='translateY(18px)';r.classList.add('go');await sync(true);r.classList.remove('go')}r.style.transform='';})}
 
+/* ---------- escudos sin conexión: se guardan de a poco, una sola vez ---------- */
+async function warmCrests(){try{const sw=navigator.serviceWorker,cn=navigator.connection;if(!sw||!sw.controller||!('caches' in window)||!navigator.onLine||cn&&cn.saveData)return;
+ const l=S.clubs.map(c=>(EN(c).cr||[])[0]).filter(p=>p&&p.slice(0,2)!=='F:').map(p=>crURLs(p,true)[0]),key=l.length+'-'+(S.enr.cr_at||'');if(!l.length||LS.get('escudos','')===key)return;
+ const C=await caches.open('rc-escudos'),q=[];for(const u of l)if(!await C.match(u))q.push(u);let bad=0;
+ await Promise.all([0,1,2].map(async()=>{while(q.length&&bad<5){const u=q.shift();try{const r=await fetch(u,{mode:'cors',credentials:'omit'});if(!r.ok)bad++}catch(e){bad++}await new Promise(r=>setTimeout(r,80))}}));if(!bad)LS.set('escudos',key)}catch(e){}}
+
 /* ---------- datos: carga con progreso, cifrado y novedades ---------- */
 const got={};const EXPECT=PWA?1690000:1890000;
 const GLOBE_JS=PWA?'vendor/globe.gl.min.js':'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js';
@@ -136,7 +142,7 @@ async function start(hot){S.drafts=(hot&&hot.draft)||{};const H=window.claude&&w
  catch(e){$('#ldtxt').textContent=navigator.onLine===false?'Para abrirla por primera vez necesitás conexión.':'No se pudieron cargar los datos. Revisá la conexión.';const b=document.createElement('button');b.className='btn sm';b.style.cssText='margin-top:10px;width:100%';b.textContent='Reintentar';b.onclick=()=>location.reload();$('#loader').append(b);$('#loader .bar').hidden=true;console.error(e);return}
  S.favs=new Set([...S.favs].filter(id=>S.by[id]));if(PWA&&IOS&&STANDALONE&&location.hash){try{history.replaceState(null,'','#inicio')}catch(e){}}
  if(Object.keys(S.live).length>100)trackChanges();NAV.st=[curHash()];NAV.cur=curHash();route(false);document.body.classList.add('rdy');caps();
- $('#page').addEventListener('scroll',onScroll,{passive:true});gapInit();if(PWA){ptrInit();setTimeout(()=>sync(false),1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>18e5)sync(false)});addEventListener('online',()=>sync(false))}
+ $('#page').addEventListener('scroll',onScroll,{passive:true});gapInit();if(PWA){ptrInit();setTimeout(()=>sync(false),1200);setTimeout(warmCrests,7000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>18e5)sync(false)});addEventListener('online',()=>sync(false))}
  const tex=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return location.protocol==='file:'?'data:image/jpeg;base64,'+b64:URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))};
  await new Promise(r=>setTimeout(r,60));
  try{if(EMB&&EMB.world){$('#ldtxt').textContent='Preparando el globo';initGlobe(EMB.world,tex(EMB.earth),tex(EMB.topo))}

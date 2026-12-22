@@ -31,4 +31,4 @@ Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node
 
 ## Créditos
 
-Planteles e historial: Wikipedia (CC BY-SA 4.0). Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografía: Barlow (OFL). Las insignias son creaciones propias con los colores de cada club, no los escudos oficiales.
+Planteles e historial: Wikipedia (CC BY-SA 4.0). Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografía: Barlow (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.
