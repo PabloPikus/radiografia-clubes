@@ -16,7 +16,7 @@ addEventListener('hashchange',()=>{const h=curHash(),st=NAV.st;let dir='fwd';if(
  closeAllOverlays();route(true,dir)});
 function route(anim,dir='fwd'){const v=parse(),pg=$('#page');NAV.sc[NAV.cur]=pg.scrollTop;NAV.cur=curHash();const to=dir==='back'?NAV.sc[NAV.cur]||0:0;
  const run=()=>{render(v);pg.scrollTop=to;onScroll()};
- if(anim&&document.startViewTransition&&!RM&&!NAV.ua){document.documentElement.dataset.nav=dir;try{const t=document.startViewTransition(run);t.finished.finally(()=>{delete document.documentElement.dataset.nav})}catch(e){run()}}else run();NAV.ua=false}
+ if(anim&&document.startViewTransition&&!RM&&!NAV.ua){document.documentElement.dataset.nav=dir;try{const t=document.startViewTransition(run),cut=setTimeout(()=>{try{t.skipTransition()}catch(e){}},900);t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>{clearTimeout(cut);delete document.documentElement.dataset.nav})}catch(e){run()}}else run();NAV.ua=false}
 const WIDE=new Set(['radar','players','agenda','lista','datos','club']);
 function render(v){S.view=v;const b=document.body;b.dataset.v=v.k;b.dataset.g=GV.has(v.k)?'1':'0';b.dataset.w=WIDE.has(v.k)?'wide':'';b.classList.remove('down');
  const el=$('#view');el.innerHTML=v.k==='home'?homeView():v.k==='country'?countryView(v.cc):v.k==='division'?divisionView(v.id):v.k==='club'?clubView(S.by[v.id]):v.k==='radar'?radarView(v.tab):v.k==='players'?playersView():v.k==='agenda'?agendaView():v.k==='lista'?listaView(v.tab):datosView();

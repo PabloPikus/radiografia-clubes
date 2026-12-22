@@ -136,7 +136,7 @@ async function start(hot){S.drafts=(hot&&hot.draft)||{};const H=window.claude&&w
  catch(e){$('#ldtxt').textContent=navigator.onLine===false?'Para abrirla por primera vez necesitás conexión.':'No se pudieron cargar los datos. Revisá la conexión.';const b=document.createElement('button');b.className='btn sm';b.style.cssText='margin-top:10px;width:100%';b.textContent='Reintentar';b.onclick=()=>location.reload();$('#loader').append(b);$('#loader .bar').hidden=true;console.error(e);return}
  S.favs=new Set([...S.favs].filter(id=>S.by[id]));if(PWA&&IOS&&STANDALONE&&location.hash){try{history.replaceState(null,'','#inicio')}catch(e){}}
  if(Object.keys(S.live).length>100)trackChanges();NAV.st=[curHash()];NAV.cur=curHash();route(false);document.body.classList.add('rdy');caps();
- $('#page').addEventListener('scroll',onScroll,{passive:true});if(PWA){ptrInit();setTimeout(()=>sync(false),1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>18e5)sync(false)});addEventListener('online',()=>sync(false))}
+ $('#page').addEventListener('scroll',onScroll,{passive:true});gapInit();if(PWA){ptrInit();setTimeout(()=>sync(false),1200);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastSync>18e5)sync(false)});addEventListener('online',()=>sync(false))}
  const tex=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return location.protocol==='file:'?'data:image/jpeg;base64,'+b64:URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))};
  await new Promise(r=>setTimeout(r,60));
  try{if(EMB&&EMB.world){$('#ldtxt').textContent='Preparando el globo';initGlobe(EMB.world,tex(EMB.earth),tex(EMB.topo))}

@@ -11,7 +11,7 @@ const ACTIVE=new Set(CC);
 function initGlobe(world,earth,topo){const el=$('#globe');if(typeof Globe!=='function'){gfail();return}let G;
  const hold=document.createElement('div');hold.style.cssText='position:absolute;inset:0;opacity:0;transition:opacity .9s';el.append(hold);
  try{G=Globe({animateIn:false,rendererConfig:{antialias:true,alpha:true,powerPreference:'low-power'}})(hold)}catch(e){try{G=Globe({animateIn:false})(hold)}catch(e2){gfail();return}}
- S.G=G;
+ S.G=G;S.world=Array.isArray(world)?world:world.features;
  const cap=d=>{const c=d.properties.c;if(ACTIVE.has(c)){if(d===S.hov)return 'rgba(108,195,255,.42)';return S.selC===c?'rgba(108,195,255,.30)':'rgba(108,195,255,.15)'}return d===S.hov?'rgba(255,255,255,.14)':'rgba(255,255,255,.03)'};
  const alt=d=>{const c=d.properties.c;if(d===S.hov)return ACTIVE.has(c)?.03:.012;if(S.selC===c)return .016;return ACTIVE.has(c)?.008:.004};
  S.gfx={cap,alt};
@@ -46,3 +46,23 @@ function globeFor(v,instant){const G=S.G;if(!G)return;
  if(S.gfx)G.polygonCapColor(S.gfx.cap).polygonAltitude(S.gfx.alt)}
 document.addEventListener('visibilitychange',()=>{if(!S.G)return;if(document.hidden)S.G.pauseAnimation();else globeResume()});
 const globeResume=()=>{if(S.G&&(GV.has(S.view.k)||DESK.matches&&S.view.k==='club'))S.G.resumeAnimation()};
+
+/* ---------- el globo en el celular ----------
+   La página cubre el globo para que siempre se pueda deslizar. El hueco de arriba le pasa los gestos: de costado gira, un toque entra. */
+const inRing=(r,x,y)=>{let k=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
+const inGeo=(g,x,y)=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).some(p=>inRing(p[0],x,y)&&!p.slice(1).some(h=>inRing(h,x,y)));
+function globeTap(x,y){const G=S.G,r=$('#globe').getBoundingClientRect(),px=x-r.left,py=y-r.top,ll=G.toGlobeCoords(px,py);if(!ll)return;
+ let best=null,bd=26;for(const c of G.pointsData()){if(Math.abs(c.ll[0]-ll.lat)>12||Math.abs(c.ll[1]-ll.lng)>12)continue;const s=G.getScreenCoords(c.ll[0],c.ll[1],.018),d=Math.hypot(s.x-px,s.y-py);if(d<bd){bd=d;best=c}}
+ if(best){buzz();go(best.id);return}
+ const f=S.world.find(f=>inGeo(f.geometry,ll.lng,ll.lat)),c=f&&f.properties.c;if(!c||c==='AQ')return;
+ if(ACTIVE.has(c)){if(S.selC!==c){buzz();go(c.toLowerCase())}}else toast(`${cname(f)}: todavía no está en la app.`)}
+function gapInit(){const el=$('#page>.gap');let p=null,v=0,raf=0,idle=0;
+ const perPx=()=>{const G=S.G,d=1+G.pointOfView().altitude,R=$('#globe').clientHeight/2/Math.tan(G.camera().fov*Math.PI/360)/Math.sqrt(d*d-1);return 57.3/R};
+ const spin=(dx,dy)=>{const o=S.G.pointOfView(),k=perPx();S.G.pointOfView({lat:Math.max(-62,Math.min(62,o.lat+dy*k)),lng:o.lng-dx*k,altitude:o.altitude})};
+ const rest=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(S.G&&S.view.k==='home'&&!RM)S.G.controls().autoRotate=true},5000)};
+ el.addEventListener('pointerdown',e=>{if(!S.G||!e.isPrimary)return;cancelAnimationFrame(raf);v=0;p={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,t:e.timeStamp,lt:e.timeStamp,mv:false}});
+ el.addEventListener('pointermove',e=>{if(!p||e.pointerId!==p.id)return;if(!p.mv){if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<8)return;p.mv=true;S.G.controls().autoRotate=false;try{el.setPointerCapture(p.id)}catch(x){}}
+  const dx=e.clientX-p.lx,dy=e.clientY-p.ly;spin(dx,dy);v=.5*v+.5*dx/Math.max(6,e.timeStamp-p.lt);p.lx=e.clientX;p.ly=e.clientY;p.lt=e.timeStamp});
+ el.addEventListener('pointerup',e=>{if(!p||e.pointerId!==p.id)return;const q=p;p=null;if(!q.mv){if(e.timeStamp-q.t<900)globeTap(e.clientX,e.clientY);return}
+  if(!RM&&e.timeStamp-q.lt<60&&Math.abs(v)>.08){let last=performance.now();const step=n=>{const dt=Math.min(40,n-last);last=n;spin(v*dt,0);v*=Math.pow(.9955,dt);if(Math.abs(v)>.012)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}rest()});
+ el.addEventListener('pointercancel',e=>{if(p&&e.pointerId===p.id){if(p.mv)rest();p=null}});}
