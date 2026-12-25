@@ -460,7 +460,7 @@ html[data-nav=back]::view-transition-new(page){animation-name:vl}
  #view,body[data-g="1"] #view{min-height:100%;padding:18px var(--pad) 60px;border-radius:0;box-shadow:none;background:transparent}
  .grab{display:none}
  body[data-v=home] #page{scrollbar-width:none;left:0;right:auto;width:min(540px,44vw);background:linear-gradient(90deg,rgba(3,7,13,.86) 62%,rgba(3,7,13,0));border:0}
- body[data-v=home] #view{padding:5vh 30px 60px 4vw}
+ body[data-v=home] #view{padding:5vh var(--pad) 60px 4vw}
  body[data-w=wide] #page{width:min(1180px,78vw)}
  body[data-v=home] .ctl2{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-v=home] .ctl2 .ctile:last-child:nth-child(odd){grid-column:1/-1}body[data-v=home] .ctile{min-height:60px;padding:9px 14px}
  .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}.facts .li::before{content:"";position:absolute;top:0;right:0;left:15px;height:1px;background:var(--ln)}
