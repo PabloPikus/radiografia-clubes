@@ -5,6 +5,7 @@
 //     Los archivos son las copias de las colecciones de la base (un documento JSON por línea).
 //     --config es la copia del documento config/app, que trae el código de acceso.
 //     Con --ligas, además, trae de ESPN y Wikipedia las tablas, las rachas y los próximos partidos de las ligas en curso (tools/ligas.mjs).
+//     Con --guardar <archivo>, deja ahí ese resultado para la base del artifact (documento estado/asc).
 // Solo las ligas, sin tocar lo demás:
 //   node tools/publicar.mjs --config <archivo> --ligas
 // Base (solo cuando cambian clubes, tablas o planteles):
@@ -40,7 +41,7 @@ let ch=false;
 /* ligas en curso: si algo no se puede leer, queda lo de la vez anterior */
 let asc=null,antes=null;if(V.live){try{antes=await read('live')}catch(e){}}
 const ascAnt=(antes&&antes.estado&&antes.estado.asc)||null;
-if(A.ligas){try{const {ligas}=await import('./ligas.mjs');const r=await ligas(A.base?JSON.parse(fs.readFileSync(A.base,'utf8')):await read('base'),ascAnt||{});if(r.sirve)asc=r.asc;console.log(r.error?`ligas: ${r.error}`:r.sirve?r.resumen:`${r.resumen}; queda lo anterior`)}catch(e){console.log('ligas: no se pudieron leer, queda lo anterior. '+e.message)}}
+if(A.ligas){try{const {ligas}=await import('./ligas.mjs');const r=await ligas(A.base?JSON.parse(fs.readFileSync(A.base,'utf8')):await read('base'),ascAnt||{});if(r.sirve){asc=r.asc;if(typeof A.guardar==='string')fs.writeFileSync(A.guardar,JSON.stringify({grupo:'asc',titulo:'Ligas en curso',...asc}))}console.log(r.error?`ligas: ${r.error}`:r.sirve?r.resumen:`${r.resumen}; queda lo anterior`)}catch(e){console.log('ligas: no se pudieron leer, queda lo anterior. '+e.message)}}
 if(A.base){const b=JSON.parse(fs.readFileSync(A.base,'utf8'));if(!Array.isArray(b.clubs)||b.clubs.length<200||!b.meta||!b.enr)die('la base está incompleta');ch=await write('base',b,new Date().toISOString().slice(0,10))||ch}
 if(A.clubs){const C=docs(A.clubs),P=A.perfil?docs(A.perfil):{},E=A.estado?docs(A.estado):{};
  const ok=o=>o&&typeof o==='object'&&Number.isFinite(+o.at)&&o.data&&typeof o.data==='object'&&!Array.isArray(o.data);
