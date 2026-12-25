@@ -1,9 +1,11 @@
 // Tablas, rachas y próximos partidos de las ligas en curso. Lo usa publicar.mjs con --ligas.
 //   ESPN: primeras y segundas de Europa, tercera y cuarta de Inglaterra, México y Estados Unidos, y las copas.
 //   Wikipedia: las categorías que ESPN no cubre.
+// Al final trae también lo que cambia de las selecciones y las federaciones (federaciones.mjs).
 // Qué club es cada equipo sale de la base cifrada (meta.asc.src); acá no hay datos de clubes.
 // Una tabla solo se acepta si trae a todos los clubes de la categoría y las cuentas cierran; si no, queda la anterior.
 import {execFile} from 'node:child_process';
+import {federaciones} from './federaciones.mjs';
 const UA='Club360/1.0 (https://github.com/PabloPikus/radiografia-clubes; app personal)';
 const E='https://site.api.espn.com/apis/',dormir=ms=>new Promise(r=>setTimeout(r,ms)),caido=new Set();
 const COPAS={'uefa.champions':'C','uefa.europa':'E','uefa.europa.conf':'K','eng.fa':'P','eng.league_cup':'P','eng.trophy':'P','esp.copa_del_rey':'P','esp.super_cup':'P','ita.coppa_italia':'P','ita.super_cup':'P','fra.coupe_de_france':'P','ger.dfb_pokal':'P','ned.cup':'P','por.taca.portugal':'P','concacaf.champions':'Copa de Campeones de la Concacaf'};
@@ -14,9 +16,9 @@ const curl=u=>new Promise(ok=>execFile('curl',['-sS','--compressed','-L','-m','6
 async function pedir(u,hasta){const h=u.split('/')[2];for(let i=0;i<12;i++){if(caido.has(h)||Date.now()>hasta)return null;const r=await curl(u);
   if(r.c===200)return r.t;if(r.c===429||r.c>=500){await dormir(Math.min(90,Math.max(3,r.espera||5*(i+1)))*1000);continue}
   if(!r.c||r.c===403||r.c===407){if(i<1){await dormir(1500);continue}caido.add(h)}return null}return null}
-const json=async(u,h)=>{const t=await pedir(u,h);try{return t?JSON.parse(t):null}catch(e){return null}};
+export const json=async(u,h)=>{const t=await pedir(u,h);try{return t?JSON.parse(t):null}catch(e){return null}};
 /* varias tareas a la vez */
-async function lote(l,n,f){const q=[...l];await Promise.all(Array.from({length:n},async()=>{while(q.length)await f(q.shift())}))}
+export async function lote(l,n,f){const q=[...l];await Promise.all(Array.from({length:n},async()=>{while(q.length)await f(q.shift())}))}
 
 /* ---------- tablas de Wikipedia ---------- */
 const ENT={amp:'&',lt:'<',gt:'>',quot:'"',nbsp:' ',ndash:'–',minus:'−'};
@@ -72,4 +74,6 @@ export async function ligas(base,previo={},minutos=8){
   const T=tablasWiki(h),C=de(dv),g={};for(const c of C)(g[c.s26.t]=g[c.s26.t]||[]).push(c.id);const K=Object.keys(g),o={};
   for(const F of T){const f=F.map(x=>[s.i[x.t]||s.i[x.n],...x.v]);const k=K.find(q=>!o[q]&&completa(f,g[q]));if(k)o[k]=f}
   const f=alDia(h);if(!Object.keys(o).length||!f){mal.push(dv);continue}out.tablas[dv]=K.length===1?{fecha:f,filas:o[K[0]]}:{fecha:f,grupos:o};nota.push(K.length>1&&Object.keys(o).length<K.length?`${dv} (${Object.keys(o).length} de ${K.length} grupos)`:dv);await dormir(400)}
- return {asc:out,resumen:`ligas: ${nota.length} tablas (${nota.join(' ')}), ${nr} rachas${mal.length?`; quedaron como estaban: ${mal.join(' ')}`:''}${caido.size?`; sin acceso a ${[...caido].join(', ')}`:''}`,sirve:nota.length>0||nr>0}}
+ /* selecciones y federaciones: si algo no se puede leer, queda lo anterior */
+ let rf='';out.fed=previo.fed;try{const r=await federaciones(base,previo.fed||(base.meta.fed||{}).din||{},{json,lote,hasta:Math.min(hasta,Date.now()+15e4)});if(r.sirve)out.fed=r.fed;rf='; '+(r.error?`federaciones: ${r.error}`:r.resumen)}catch(e){rf='; federaciones: no se pudieron leer. '+e.message}if(!out.fed)delete out.fed;
+ return {asc:out,resumen:`ligas: ${nota.length} tablas (${nota.join(' ')}), ${nr} rachas${mal.length?`; quedaron como estaban: ${mal.join(' ')}`:''}${caido.size?`; sin acceso a ${[...caido].join(', ')}`:''}${rf}`,sirve:nota.length>0||nr>0}}

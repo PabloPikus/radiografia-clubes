@@ -23,6 +23,7 @@ App instalable (celular, tablet y computadora) con la radiografía de casi 1.800
 | `geo/`, `img/`, `fonts/`, `icons/` | Mapa, texturas de la Tierra, Barlow e íconos |
 | `tools/publicar.mjs` | Valida, comprime y cifra los datos nuevos |
 | `tools/ligas.mjs` | Trae de ESPN y Wikipedia las tablas, rachas y próximos partidos de las ligas en curso |
+| `tools/federaciones.mjs` | Ranking FIFA, técnicos y partidos de las selecciones, y control de los presidentes de federaciones |
 
 El código de acceso y los datos sin cifrar no se guardan en este repositorio.
 
@@ -34,4 +35,4 @@ Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node
 
 ## Créditos
 
-Planteles, mercado e historial: Wikipedia (CC BY-SA 4.0). Resultados y calendario: ESPN. Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografías: Barlow (OFL) y, como base del nombre en el logo, Outfit (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.
+Planteles, mercado e historial: Wikipedia (CC BY-SA 4.0). Resultados y calendario: ESPN. Autoridades y ventanas de pases: directorio público de la FIFA. Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografías: Barlow (OFL) y, como base del nombre en el logo, Outfit (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.

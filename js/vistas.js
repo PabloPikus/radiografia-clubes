@@ -1,31 +1,38 @@
 'use strict';
-/* Club360 · navegación y vistas: inicio, país, categoría, agenda, mi lista y datos. */
-const ROOTS={inicio:'home',radar:'radar',jugadores:'players',agenda:'agenda',lista:'lista',datos:'datos'};
-const TABOF={home:'inicio',country:'inicio',division:'inicio',club:'inicio',radar:'radar',players:'jugadores',agenda:'agenda',lista:'lista',datos:''};
+/* Club360 · navegación y vistas: inicio, país, categoría, agenda, mi lista y datos. Las herramientas (federaciones, mercados, calculadora…) están en fed.js. */
+const ROOTS={inicio:'home',radar:'radar',jugadores:'players',agenda:'agenda',lista:'lista',datos:'datos',federaciones:'feds',mercado:'mkt',calculadora:'calc',comparar:'cmp',grupos:'grps'};
+/* pestañas de la barra: entre ellas se pasa sin deslizar */
+const esTab=h=>/^(inicio|radar|jugadores|agenda|lista|datos)$/.test(h);
+const TABOF={grps:'inicio',red:'inicio',feds:'inicio',fed:'inicio',mkt:'inicio',calc:'inicio',cmp:'inicio',flow:'inicio',home:'inicio',country:'inicio',division:'inicio',club:'inicio',radar:'radar',players:'jugadores',agenda:'agenda',lista:'lista',datos:''};
 const curHash=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1)).toLowerCase()}catch(e){}return /^codigo/.test(h)?'inicio':h||'inicio'};
 function parse(h=curHash()){if(!S.meta)return {k:'home'};
  if(ROOTS[h])return {k:ROOTS[h]};if(/^radar-[a-z]+$/.test(h))return {k:'radar',tab:h.slice(6)};if(/^lista-[a-z]+$/.test(h))return {k:'lista',tab:h.slice(6)};
+ const T=h.match(/^(mercado|calculadora)-([a-z]+)$/);if(T)return {k:ROOTS[T[1]],tab:T[2]};if(h.startsWith('comparar:'))return {k:'cmp',ids:h.slice(9).split(',').filter(x=>S.by[x]).slice(0,3)};
+ if(h.startsWith('grupo-')&&grpBy(h.slice(6)))return {k:'red',id:h.slice(6)};
+ const P=h.match(/^(fed|flujo)-([a-z]{2})$/);if(P&&CC.includes(P[2].toUpperCase()))return {k:P[1]==='fed'?'fed':'flow',cc:P[2].toUpperCase()};
  const cc=h.toUpperCase();if(CC.includes(cc))return {k:'country',cc};if(S.meta.divs[h])return {k:'division',id:h,cc:S.meta.divs[h].cc};
  if(S.by[h])return {k:'club',id:h,cc:S.by[h].c};return {k:'home'}}
 /* pila propia: permite saber si se va para adelante o para atrás y recuperar el desplazamiento */
 const NAV={st:[],sc:{},ua:false};
 function go(h){if(curHash()===h){$('#page').scrollTo({top:0,behavior:RM?'auto':'smooth'});return}location.hash=h}
-function goBack(){if(NAV.st.length>1){history.back();return}const v=S.view;go(v.k==='club'?S.by[v.id].dv:v.k==='division'?v.cc.toLowerCase():'inicio')}
+function goBack(){if(NAV.st.length>1){history.back();return}const v=S.view;go(v.k==='club'?S.by[v.id].dv:v.k==='division'||v.k==='flow'?v.cc.toLowerCase():v.k==='fed'?'federaciones':v.k==='red'?'grupos':'inicio')}
 addEventListener('popstate',e=>{NAV.ua=!!e.hasUAVisualTransition});
-addEventListener('hashchange',()=>{if(!S.meta){/* todavía no hay datos: si llegó un enlace con el código, se entra con ese */if(/^#codigo/i.test(location.hash))location.reload();return}const h=curHash(),st=NAV.st;let dir='fwd';if(st.length>1&&st[st.length-2]===h){st.pop();dir='back'}else{if(ROOTS[h]&&ROOTS[st[st.length-1]])dir='tab';st.push(h);if(st.length>60)st.shift()}
+addEventListener('hashchange',()=>{if(!S.meta){/* todavía no hay datos: si llegó un enlace con el código, se entra con ese */if(/^#codigo/i.test(location.hash))location.reload();return}const h=curHash(),st=NAV.st;let dir='fwd';if(st.length>1&&st[st.length-2]===h){st.pop();dir='back'}else{if(esTab(h)&&esTab(st[st.length-1]))dir='tab';st.push(h);if(st.length>60)st.shift()}
  closeAllOverlays();route(true,dir)});
 function route(anim,dir='fwd'){const v=parse(),pg=$('#page');NAV.sc[NAV.cur]=pg.scrollTop;NAV.cur=curHash();const to=dir==='back'?NAV.sc[NAV.cur]||0:0;
  const run=()=>{render(v);pg.scrollTop=to;onScroll()};
  if(anim&&document.startViewTransition&&!RM&&!NAV.ua){document.documentElement.dataset.nav=dir;try{const t=document.startViewTransition(run),cut=setTimeout(()=>{try{t.skipTransition()}catch(e){}},900);t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>{clearTimeout(cut);delete document.documentElement.dataset.nav})}catch(e){run()}}else run();NAV.ua=false}
-const WIDE=new Set(['radar','players','agenda','lista','datos','club']);
+const WIDE=new Set(['radar','players','agenda','lista','datos','club','feds','fed','mkt','calc','cmp','grps']);
+const VIEWS={feds:()=>fedsView(),fed:v=>fedView(v.cc),mkt:v=>mercadoView(v.tab),calc:v=>calcView(v.tab),cmp:v=>cmpView(arr(v.ids)),flow:v=>flujoView(v.cc),grps:()=>gruposView(),red:v=>grupoView(v.id)};
 function render(v){S.view=v;const b=document.body;b.dataset.v=v.k;b.dataset.g=GV.has(v.k)?'1':'0';b.dataset.w=WIDE.has(v.k)?'wide':'';b.classList.remove('down');
- const el=$('#view');el.innerHTML=v.k==='home'?homeView():v.k==='country'?countryView(v.cc):v.k==='division'?divisionView(v.id):v.k==='club'?clubView(S.by[v.id]):v.k==='radar'?radarView(v.tab):v.k==='players'?playersView():v.k==='agenda'?agendaView():v.k==='lista'?listaView(v.tab):datosView();
- if(v.k==='club')clubOpened(S.by[v.id]);if(v.k==='players')playersPaint();if(v.k==='radar')railCenter();if(v.k==='agenda')railsShow();if(v.k==='datos')datosOpened();
+ const el=$('#view');el.innerHTML=VIEWS[v.k]?VIEWS[v.k](v):v.k==='home'?homeView():v.k==='country'?countryView(v.cc):v.k==='division'?divisionView(v.id):v.k==='club'?clubView(S.by[v.id]):v.k==='radar'?radarView(v.tab):v.k==='players'?playersView():v.k==='agenda'?agendaView():v.k==='lista'?listaView(v.tab):datosView();
+ if(v.k==='club')clubOpened(S.by[v.id]);if(v.k==='players')playersPaint();if(v.k==='radar')railCenter();if(v.k==='agenda'||v.k==='mkt'||v.k==='calc')railsShow();if(v.k==='datos')datosOpened();
  const tab=TABOF[v.k];$$('#dock a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- document.title=(v.k==='club'?S.by[v.id].n+' · ':v.k==='division'?D_(v.id).name+' · ':v.k==='country'?C_(v.cc).name+' · ':v.k==='radar'?'Radar · ':v.k==='players'?'Jugadores · ':v.k==='agenda'?'Agenda · ':v.k==='lista'?'Mi lista · ':'')+'Club360';
+ document.title=(v.k==='club'?S.by[v.id].n+' · ':v.k==='division'?D_(v.id).name+' · ':v.k==='country'?C_(v.cc).name+' · ':v.k==='radar'?'Radar · ':v.k==='players'?'Jugadores · ':v.k==='agenda'?'Agenda · ':v.k==='lista'?'Mi lista · ':v.k==='fed'?(FO(v.cc)||{ab:''}).ab+' · ':({feds:'Federaciones · ',mkt:'Mercados y reglas · ',calc:'Calculadora · ',cmp:'Comparar · ',flow:'Rutas · ',grps:'Grupos · ',red:'Grupos · '})[v.k]||'')+'Club360';
  $('#bar').hidden=v.k==='club'&&!DESK.matches;globeFor(v);aiUI();ttsUI()}
 /* vuelve a dibujar sin mover la pantalla (llegaron datos nuevos) */
-function refreshView(){if(S.view.k==='players'&&document.activeElement&&document.activeElement.id==='plq')return;const a=document.activeElement;if(a&&/^(note|ask|fq)$/.test(a.id))return;const pg=$('#page'),t=pg.scrollTop;render(S.view);pg.scrollTop=t;onScroll()}
+function refreshView(){const f=document.activeElement;if(f&&f.dataset&&f.dataset.ca&&f.tagName==='INPUT'&&f.type!=='checkbox')return;if(S.view.k==='players'&&document.activeElement&&document.activeElement.id==='plq')return;const a=document.activeElement;if(a&&/^(note|ask|fq)$/.test(a.id))return;redraw()}
+function redraw(){const pg=$('#page'),t=pg.scrollTop;render(S.view);pg.scrollTop=t;onScroll()}
 
 /* ---------- piezas ---------- */
 const chip=(id,x)=>{const c=S.by[id];return c?`<button class="cchip" type="button" data-go="${esc(c.id)}">${badge(c,30)}<span>${esc(c.n)}</span>${typeof x==='string'&&x?`<small class="num">${esc(x)}</small>`:''}</button>`:''};
@@ -41,10 +48,11 @@ const countryTiles=()=>CC.filter(cc=>regOf(cc)===S.reg).map(cc=>{const C=C_(cc),
 const regSeg=()=>{const l=REG.filter(r=>CC.some(c=>regOf(c)===r.k));return l.length<2?'':`<div class="seg regs" role="group" aria-label="Región">${l.map(r=>`<button type="button" data-reg="${r.k}" aria-pressed="${r.k===S.reg}">${esc(r.t)}</button>`).join('')}</div>`};
 function homeView(){const R=radar(),n=S.clubs.length;const dl=R.needs.filter(x=>x.k.includes('del')).length,nw=R.dts.filter(x=>x.k==='new').length,vc=R.dts.filter(x=>x.k==='vac'||x.k==='int').length;
  const en=R.ends.filter(x=>x.con&&conDays(x.con)<=200).length,kd=R.kids.length;const chg=LS.get('chg',[]).filter(x=>S.by[x.id]).slice(0,5);const fav=[...S.favs].map(id=>S.by[id]).filter(Boolean);
- const hot=[['radar-puestos','target',R.needs.length,`pedidos de refuerzos publicados, ${dl} de delanteros`],['radar-tecnicos','coach',nw,`entrenadores nuevos y ${vc} cargos vacantes o interinos`],['radar-contratos','clock',en,'contratos que vencen en los próximos meses'],['radar-juveniles','kid',kd,'juveniles en selecciones nacionales'],['radar-inhibidos','alert',R.bans.length,'clubes en la lista de inhibidos de la FIFA']].filter(x=>x[2]);
+ const hot=[['radar-puestos','target',R.needs.length,`pedidos de refuerzos publicados, ${dl} de delanteros`],['radar-tecnicos','coach',nw,`entrenadores nuevos y ${vc} cargos vacantes o interinos`],['radar-contratos','clock',en,'contratos que vencen en los próximos meses'],['radar-juveniles','kid',kd,'juveniles en selecciones nacionales'],['radar-elecciones','vote',R.votes.filter(x=>x.k.slice(0,7)<=sumD(todayISO(),366).slice(0,7)).length,'clubes votan en los próximos 12 meses'],['grupos','red',GRPS().length,'dueños con varios clubes: un contacto abre varias puertas'],['radar-inhibidos','alert',R.bans.length,'clubes en la lista de inhibidos de la FIFA']].filter(x=>x[2]);
  const mt=S.P.meets.filter(m=>(m.at||'').slice(0,10)>=todayISO()).sort((a,b)=>a.at.localeCompare(b.at))[0];
  return `<div id="home"><div class="grab" aria-hidden="true"></div><h1 style="padding-top:26px">¿Qué club tenés que conocer hoy?</h1>
  <button class="hfind" type="button" data-find>${ico('search',21,2)}<span>Buscar club, dirigente o jugador</span></button>
+ ${toolsH()}
  ${mt&&S.by[mt.club]?`<button class="inst" type="button" data-go="${esc(mt.club)}">${badge(S.by[mt.club],44)}<span class="x" style="flex:1"><b style="color:var(--ink)">Reunión con ${esc(S.by[mt.club].n)}</b>${esc(meetWhen(mt))}</span>${chev}</button>`:''}
  ${regSeg()}<div class="ctl2" id="ctiles">${countryTiles()}</div>
  ${PWA&&!STANDALONE?`<button class="inst" type="button" data-install>${MARK(42)}<span style="flex:1"><b style="color:var(--ink)">Instalá la app en tu ${/android|iphone|ipad|mobile/i.test(navigator.userAgent)?'celular':'equipo'}</b>Se abre a pantalla completa y funciona sin conexión.</span>${chev}</button>`:''}
@@ -76,7 +84,9 @@ function countryView(cc){const C=C_(cc),cl=S.clubs.filter(c=>c.c===cc),R=radar()
  const abajo=eu?'':C.divs.filter(id=>D_(id).asc).map(id=>{const k=m=>cl.filter(c=>c.dv===id&&c.mov===m&&!arr(C.up).includes(c.id)).map(c=>c.id),u=k('up'),b=k('down');return u.length||b.length?`<h4 class="mvh">${esc(D_(id).name)}</h4><div class="two">${mv(MOV.up,'Suben',u)}${mv(MOV.down,'Bajan',b)}</div>`:''}).join('');
  return `${crumbs([[cc.toLowerCase(),C.name]])}
  <div class="vh">${flag(cc,66)}<div><h2>${esc(C.name)}</h2><p>${esc(C.fed)}, ${cl.length} clubes</p></div></div>
- <section class="sec" style="margin-top:20px"><div class="dtiles">${dt}</div></section>
+ ${paisRail(cc)}
+ <section class="sec" style="margin-top:16px"><div class="dtiles">${dt}</div></section>
+ ${panorama(cc)}
  ${nw.length?`<section class="sec"><h3>Últimas noticias</h3><div class="grp news">${nw.map(newsLi).join('')}</div></section>`:''}
  ${cups&&eu?`<section class="sec"><h3>Copas internacionales</h3>${cups}<p class="muted small" style="margin-top:12px">El número es el puesto de hoy en la fase de liga.</p></section>`:''}
  <section class="sec"><h3>${eu?'Últimos campeones':'Campeones de 2026'}</h3><div class="grp">${champs}</div></section>
@@ -166,7 +176,7 @@ function datosView(){const gl=GRP.map(g=>{const e=S.estado[g.id],ids=S.clubs.fil
  ${MODE==='claude'?`<section class="sec"><h3>Actualizar con IA</h3><label class="sw"><span><b>Actualizar al abrir un club</b><br><span class="muted small">Si sus datos tienen más de 7 días. Usa tu cuota de Claude.</span></span><input type="checkbox" id="autoT" ${S.auto?'checked':''} ${S.sample?'':'disabled'}></label></section>`:''}
  ${PWA?`<section class="sec"><h3>Tu código de acceso</h3><p class="muted small" style="margin-bottom:10px">Los datos viajan cifrados y solo se abren con este código. Usalo para instalar la app en otro dispositivo.</p><div class="codebox"><span>${esc(LS.get('code','')||'')}</span><button class="ib" type="button" data-copycode aria-label="Copiar el enlace con el código">${ico('copy')}</button></div></section>`:''}
  ${MODE!=='claude'?`<section class="sec"><h3>Copia de seguridad</h3><p class="muted small" style="margin-bottom:10px">Favoritos, jugadores seguidos, notas, contactos y reuniones están guardados solo en este dispositivo.</p><div class="btns"><button class="btn sm" type="button" data-backup>${ico('down2',18)}Guardar una copia</button><button class="btn sm" type="button" data-restore>Recuperar una copia</button><input type="file" id="bkF" accept="application/json,.json" hidden></div></section>`:''}
- <section class="sec"><h3>De dónde salen los datos</h3><div class="grp"><ul class="lst"><li>Actualidad y perfil de cada club: investigación semanal de Claude, con las fuentes al pie de cada ficha.</li><li>Tablas, campeones, ascensos, descensos y copas: base verificada entre el ${esc(isoToDmy(S.meta.verified))} y el ${esc(isoToDmy(S.enr.at||S.meta.verified))}.</li><li>Planteles, cedidos, altas y bajas, convocados al Mundial 2026 y posiciones de otros años: Wikipedia, con la fecha de cada página. Mercado de Perú para 2027: RPP.</li><li>Resultados y próximos partidos de Europa, Norteamérica, Perú y Bolivia: ESPN, al ${esc(isoToDmy(S.meta.rx_at||''))}.</li>${S.meta.asc?`<li>Categorías del ascenso: ${esc(S.meta.asc.t)}</li>`:''}<li>Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Redes y sitios oficiales: Wikidata.</li><li>Inhibiciones: <a href="https://knowledge.fifa.com/registration-bans" target="_blank" rel="noopener">lista oficial de la FIFA</a>, al ${esc(fifaAt())}.</li><li>Ranking de clubes de la CONMEBOL, publicado el ${esc(isoToDmy(S.enr.rank_at||''))}.</li></ul></div></section>
+ <section class="sec"><h3>De dónde salen los datos</h3><div class="grp"><ul class="lst"><li>Actualidad y perfil de cada club: investigación semanal de Claude, con las fuentes al pie de cada ficha.</li><li>Tablas, campeones, ascensos, descensos y copas: base verificada entre el ${esc(isoToDmy(S.meta.verified))} y el ${esc(isoToDmy(S.enr.at||S.meta.verified))}.</li><li>Planteles, cedidos, altas y bajas, convocados al Mundial 2026 y posiciones de otros años: Wikipedia, con la fecha de cada página. Mercado de Perú para 2027: RPP.</li><li>Resultados y próximos partidos de Europa, Norteamérica, Perú y Bolivia: ESPN, al ${esc(isoToDmy(S.meta.rx_at||''))}.</li>${S.meta.asc?`<li>Categorías del ascenso: ${esc(S.meta.asc.t)}</li>`:''}${FD()?`<li>Autoridades y ventanas de pases: directorio oficial de la FIFA, leído el ${esc(isoToDmy(FD().at))}. Ranking, técnicos y partidos de las selecciones: FIFA, Wikipedia y ESPN, todos los días.</li>`:''}<li>Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Redes y sitios oficiales: Wikidata.</li><li>Inhibiciones: <a href="https://knowledge.fifa.com/registration-bans" target="_blank" rel="noopener">lista oficial de la FIFA</a>, al ${esc(fifaAt())}.</li><li>Ranking de clubes de la CONMEBOL, publicado el ${esc(isoToDmy(S.enr.rank_at||''))}.</li></ul></div></section>
  <section class="sec"><h3>Fuentes de la base</h3><div class="grp src">${Object.keys(S.meta.sources).map(srcLink).join('')}</div></section>
  <p class="muted small" style="margin-top:18px">${MODE==='claude'?'En esta versión las insignias están dibujadas con los colores de cada club; los escudos reales están en la app del celular.':'Los escudos se enlazan desde Wikimedia Commons y Wikipedia (unos pocos, desde Flashscore). Son marcas de cada club y acá solo los identifican. Si uno no carga, se dibuja una insignia con sus colores.'} Antes de usar un dato sensible, confirmalo en su fuente.</p>
  ${PWA?`<button class="lnk" type="button" data-lockout style="margin-top:8px;color:var(--mu)">Cerrar la app en este dispositivo</button>`:''}`}

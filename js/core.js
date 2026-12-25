@@ -87,9 +87,9 @@ const crURLs=(p,small)=>{if(p.slice(0,2)==='F:')return ['https://static.flashsco
 function crest(c,sz){if(MODE==='claude')return null;const e=EN(c).cr||[];for(let i=0;i<e.length;i+=2)for(const u of crURLs(e[i],sz<=48))if(!CRX.has(u))return {u,k:e[i+1]};return null}
 function badge(c,sz,cls=''){const r=crest(c,sz);if(!r)return drawn(c,sz,cls);
  return `<span class="bdg real ${r.k} ${cls}${CRK.has(r.u)?' on':''}" style="width:${sz}px;height:${sz}px" data-cr="${esc(c.id)}" data-sz="${sz}" data-cl="${cls}"><img src="${esc(r.u)}" alt="Escudo de ${esc(c.n)}" decoding="async"></span>`}
-const crOf=e=>{const i=e.target,p=i&&i.tagName==='IMG'&&i.parentNode;return p&&p.dataset&&p.dataset.cr?p:null};
+const crOf=e=>{const i=e.target,p=i&&i.tagName==='IMG'&&i.parentNode;return p&&p.dataset&&(p.dataset.cr||p.dataset.fcr)?p:null};
 document.addEventListener('load',e=>{const p=crOf(e);if(p){CRK.add(e.target.getAttribute('src'));p.classList.add('on')}},true);
-document.addEventListener('error',e=>{const p=crOf(e);if(!p)return;CRX.add(e.target.getAttribute('src'));const c=S.by[p.dataset.cr];if(c)p.outerHTML=badge(c,+p.dataset.sz,p.dataset.cl)},true);
+document.addEventListener('error',e=>{const p=crOf(e);if(!p)return;CRX.add(e.target.getAttribute('src'));if(p.dataset.fcr){p.outerHTML=fbadge(p.dataset.fcr,+p.dataset.sz,p.dataset.cl);return}const c=S.by[p.dataset.cr];if(c)p.outerHTML=badge(c,+p.dataset.sz,p.dataset.cl)},true);
 addEventListener('online',()=>{if(CRX.size){CRX.clear();refreshView()}});
 /* de dónde sale el escudo, para el pie de la ficha */
 function crestCredit(c){const r=crest(c,92);if(!r)return 'La insignia es una creación para esta app, no el escudo oficial.';const m=r.u.match(/\/wikipedia\/([a-z]+)\/(?:thumb\/)?\w\/\w\w\/([^/]+)/),com=m&&m[1]==='commons';
@@ -135,6 +135,11 @@ const POSN=['Arquero','Defensor','Mediocampista','Delantero'],POSP=['Arqueros','
 
 /* ---------- íconos ---------- */
 const IC={
+ fed:'<path d="M4 20.200h16M5.800 17.500v-6M10 17.500v-6M14 17.500v-6M18.200 17.500v-6M3.800 9.200 12 4l8.200 5.200z"/>',
+ calc:'<rect x="5" y="3.500" width="14" height="17" rx="3"/><path d="M8.500 7.500h7M8.600 12h.01M12 12h.01M15.400 12h.01M8.600 16h.01M12 16h.01M15.400 16h.01"/>',
+ vs:'<rect x="3.500" y="6" width="6.500" height="12" rx="2"/><rect x="14" y="6" width="6.500" height="12" rx="2"/><path d="M12 3.500v17"/>',
+ red:'<circle cx="12" cy="5.800" r="2.400"/><circle cx="5.700" cy="17.800" r="2.400"/><circle cx="18.300" cy="17.800" r="2.400"/><path d="M10.900 8 6.900 15.700M13.100 8l4 7.700M8.100 17.800h7.800"/>',
+ ruta:'<path d="M5 18.500C5.500 10.500 11 6 19 7M15.800 3.800 19.200 7l-3.300 3.300"/><circle cx="5" cy="18.500" r="1.700"/>',
  globe:'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.400 3.800 5.300 3.800 8.500s-1.200 6.100-3.800 8.500c-2.600-2.400-3.800-5.300-3.800-8.500S9.400 5.900 12 3.500z"/>',
  radar:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.300"/><path d="M12 12 18 6"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
  player:'<circle cx="12" cy="7.300" r="3.600"/><path d="M4.800 20c.6-4.200 3.400-6.400 7.200-6.400s6.600 2.200 7.200 6.400"/>',

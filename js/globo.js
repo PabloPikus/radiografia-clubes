@@ -29,8 +29,9 @@ function initGlobe(world,earth,topo){const el=$('#globe');if(typeof Globe!=='fun
   .onPolygonHover(d=>{S.hov=d||null;G.polygonCapColor(cap).polygonAltitude(alt);el.style.cursor=d?'pointer':''})
   .onPolygonClick(d=>{const c=d&&d.properties.c;if(ACTIVE.has(c)){buzz();go(c.toLowerCase())}else if(d)toast(`${cname(d)}: todavía no está en la app.`)})
   .ringsData([]).ringLat(d=>d.ll[0]).ringLng(d=>d.ll[1]).ringColor(()=>t=>`rgba(185,227,255,${1-t})`).ringMaxRadius(2.4).ringPropagationSpeed(1.5).ringRepeatPeriod(1000)
+  .arcsData([]).arcStartLat(d=>d.a[0]).arcStartLng(d=>d.a[1]).arcEndLat(d=>d.b[0]).arcEndLng(d=>d.b[1]).arcColor(()=>['rgba(108,195,255,.35)','rgba(200,232,255,.95)']).arcStroke(d=>d.w).arcAltitudeAutoScale(.38).arcDashLength(RM?1:.55).arcDashGap(RM?0:.16).arcDashInitialGap(d=>RM?0:(d.i%7)*.13).arcDashAnimateTime(RM?0:3400).arcsTransitionDuration(0)
   .htmlElementsData([]).htmlLat(d=>d.lat).htmlLng(d=>d.lng).htmlAltitude(.015).htmlTransitionDuration(0).htmlElement(d=>{const w=document.createElement('div'),b=document.createElement('button');w.className='gl';b.type='button';b.tabIndex=-1;
-    if(d.club){b.className='gcr off';b.title=d.club.n;b.style.setProperty('--k',dotCol(d.club));b.innerHTML=badge(d.club,26)}else{const n=S.clubs.filter(c=>c.c===d.cc).length;b.className='glab off';b.innerHTML=`${esc(C_(d.cc).name)}${DESK.matches&&C_(d.cc).reg!=='eu'?`<small>${n} clubes</small>`:''}`}
+    if(d.club){b.className='gcr off';b.title=d.club.n;b.style.setProperty('--k',dotCol(d.club));b.innerHTML=badge(d.club,26)}else{const n=S.clubs.filter(c=>c.c===d.cc).length;b.className='glab off';b.innerHTML=d.n!=null?`${esc(C_(d.cc).name)}<small class="num">${d.n?fmt(d.n):'origen'}</small>`:`${esc(C_(d.cc).name)}${DESK.matches&&C_(d.cc).reg!=='eu'?`<small>${n} clubes</small>`:''}`}
     b.addEventListener('click',e=>{e.stopPropagation();if(DESK.matches)go(d.club?d.club.id:d.cc.toLowerCase())});w.append(b);d.el=b;d.w=0;return w});
  try{G.renderer().setPixelRatio(Math.min(devicePixelRatio||1,DESK.matches?2:1.6))}catch(e){}
  try{const m=G.globeMaterial();if(m.specular)m.specular.setHex(0x000000);m.shininess=0}catch(e){}
@@ -41,10 +42,10 @@ function initGlobe(world,earth,topo){const el=$('#globe');if(typeof Globe!=='fun
  setTimeout(()=>{hold.style.opacity=1},4000);
  globeFor(S.view,true)}
 function gfail(){splashOut();$('#globe').innerHTML='<div class="gfail"><p>El globo 3D no está disponible en este dispositivo. Elegí el país en la lista.</p></div>'}
-const GV=new Set(['home','country','division']);
+const GV=new Set(['home','country','division','flow','red']);
 /* En el celular el lienzo ocupa toda la pantalla y el panel tapa la parte de abajo: el globo se centra en la ventana libre.
    FR es la parte de la pantalla que el globo toma como suya en cada vista. */
-const FR={home:.62,country:.54,division:.42},CEN={home:.31,country:.24,division:.18},T25=Math.tan(25*FED);let CENT=.31,OFF=0,offR=0;
+const FR={home:.62,country:.54,division:.42,flow:.54,red:.54},CEN={home:.31,country:.24,division:.18,flow:.25,red:.25},T25=Math.tan(25*FED);let CENT=.31,OFF=0,offR=0;
 const fitAlt=(alt,k)=>DESK.matches||!FR[k]?alt:Math.sqrt(1+((1+alt)**2-1)/FR[k]**2)-1;
 /* radPx: radio del globo en pantalla. pxDeg: píxeles por grado en el centro (de cerca crece mucho más que el radio) */
 const radPx=alt=>S.G.height()/2/T25/Math.sqrt((1+alt)**2-1);
@@ -64,13 +65,20 @@ const MAXL=140;
 function setLab(l){S.lab=l;S.labK='';S.G.htmlElementsData(l)}
 function globeFor(v,instant){const G=S.G;if(!G)return;
  const show=GV.has(v.k)||DESK.matches&&v.k==='club';if(!show){S.selC=null;mapMode(false);G.pauseAnimation();return}
- const ms=instant||RM?0:1500,ctl=G.controls();G.resumeAnimation();document.body.classList.remove('mapa');mapText(v);centerTo(CEN[v.k]||.31,ms/2);
+ const ms=instant||RM?0:1500,ctl=G.controls();G.resumeAnimation();document.body.classList.remove('mapa');mapText(v);centerTo(CEN[v.k]||.31,ms/2);const N=netOf(v);if(S.arc!==(N?N.k:'')){S.arc=N?N.k:'';G.arcsData(N?N.arcs:[])}
+ if(N){ctl.autoRotate=false;S.selC=N.cc||null;G.ringsData(N.rings);setLab(N.lab);G.pointOfView(flowPov(N.o,N.d,v.k),ms);if(S.gfx)G.polygonCapColor(S.gfx.cap).polygonAltitude(S.gfx.alt);return}
  if(v.k==='home'){S.selC=null;ctl.autoRotate=!RM&&S.reg==='sa';G.ringsData([]);S.far=homePov().altitude>1.15;setLab(CC.map(cc=>({cc,lat:labAt(cc,S.far)[0],lng:labAt(cc,S.far)[1]})).sort(regFirst));G.pointOfView(homePov(),ms)}
  else{ctl.autoRotate=false;S.selC=v.cc;const C=C_(v.cc),L=v.k==='club'?[S.by[v.id]]:S.clubs.filter(c=>v.k==='division'?c.dv===v.id:c.c===v.cc).sort((a,b)=>tierOf(a)-tierOf(b)||a.s26.pos-b.s26.pos).slice(0,MAXL);
   setLab(L.map(c=>({club:c,lat:c.ll[0],lng:c.ll[1]})));
   if(v.k==='club'){const c=S.by[v.id];G.ringsData([c]);G.pointOfView({lat:c.ll[0],lng:c.ll[1],altitude:Math.min(fitPov(v.cc,'country').altitude,1)},ms)}
   else{G.ringsData([]);G.pointOfView(fitPov(v.cc,v.k),ms)}}
  if(S.gfx)G.polygonCapColor(S.gfx.cap).polygonAltitude(S.gfx.alt)}
+
+/* encuadre de las rutas: el medio entre el origen y los destinos, bien de lejos */
+function flowPov(o,d,k){const vec=([la,lo])=>{const a=la*FED,b=lo*FED;return [Math.cos(a)*Math.cos(b),Math.cos(a)*Math.sin(b),Math.sin(a)]},v=[0,0,0],add=(p,w)=>vec(p).forEach((x,i)=>{v[i]+=w*x}),t=d.reduce((a,x)=>a+x[1],0)||1;
+ add(o,k==='flow'?1.6:1);for(const [p,n] of d)add(p,k==='flow'?.12+n/t:1);const m=Math.hypot(...v)||1,c=v.map(x=>x/m),lat=Math.asin(c[2])/FED,lng=Math.atan2(c[1],c[0])/FED;
+ const far=Math.max(...[o,...d.map(x=>x[0])].map(p=>Math.acos(Math.max(-1,Math.min(1,vec(p).reduce((a,x,i)=>a+x*c[i],0))))/FED)),alt=k==='flow'?DESK.matches?2.45:2.15:Math.max(.42,Math.min(DESK.matches?2.45:2.2,Math.pow(far/24,1.08)));
+ return {lat:Math.max(-26,Math.min(40,lat)),lng,altitude:fitAlt(alt,'flow')}}
 
 /* nombres y escudos sobre el globo: se muestran los que entran sin pisarse; al acercar aparecen más */
 function declutter(){const G=S.G,l=S.lab;if(!G||!l||!l.length||document.hidden||!(GV.has(S.view.k)||DESK.matches&&S.view.k==='club'))return;
@@ -83,7 +91,7 @@ function declutter(){const G=S.G,l=S.lab;if(!G||!l||!l.length||document.hidden||
   d.on=on;d.el.classList.toggle('off',!on);d.el.classList.toggle('gbk',back)}}
 
 /* mapa completo (celular): el panel baja y el globo queda libre */
-const mapText=v=>{const b=$('#mapUp b');if(b)b.textContent=v.k==='home'?'Ver países':v.k==='country'?`Ver ${C_(v.cc).name}`:'Ver clubes';$$('#mapbar [data-reg]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.reg===S.reg)))};
+const mapText=v=>{const b=$('#mapUp b');if(b)b.textContent=v.k==='home'?'Ver países':v.k==='country'?`Ver ${C_(v.cc).name}`:v.k==='flow'||v.k==='red'?'Ver la lista':'Ver clubes';$$('#mapbar [data-reg]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.reg===S.reg)))};
 const regAt=o=>{const g=((o.lng+540)%360)-180;return g>-32&&g<60?'eu':o.lat>13?'na':'sa'};
 function mapMode(on){const b=document.body,G=S.G;if(!G)return;if(DESK.matches||!GV.has(S.view.k))on=false;if(b.classList.contains('mapa')===on)return;b.classList.toggle('mapa',on);const ctl=G.controls();ctl.autoRotate=false;
  if(on){$('#page').scrollTop=0;onScroll();mapText(S.view);centerTo(.47,420);const px=Math.min(G.width()*.46,G.height()*.36);if(radPx(G.pointOfView().altitude)<px)zoomTo(altFor(px),420)}

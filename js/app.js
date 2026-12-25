@@ -8,7 +8,7 @@ const APPV=((document.currentScript||{}).src||'').split('v=')[1]||'';
 const OV=[];let ovSkip=false;
 function pushOv(k){if(OV.includes(k))return;OV.push(k);if(PWA)history.pushState({ov:1},'')}
 function dropOv(k){const i=OV.indexOf(k);if(i<0)return;OV.splice(i,1);if(PWA&&history.state&&history.state.ov){ovSkip=true;history.back()}}
-const hideOv={sheet(){const o=$('#ov');o.hidden=true;o.innerHTML=''},pal(){$('#pal').hidden=true},meet:closeMeet};
+const hideOv={sheet(){const o=$('#ov');o.hidden=true;o.innerHTML=''},pal(){$('#pal').hidden=true;S.pick=false},meet:closeMeet};
 addEventListener('popstate',()=>{if(ovSkip){ovSkip=false;return}const k=OV.pop();if(k)hideOv[k]()});
 function closeAllOverlays(){while(OV.length)hideOv[OV.pop()]()}
 /* navegar desde una capa: reemplaza su entrada del historial para que «atrás» no quede vacío */
@@ -20,14 +20,14 @@ function closeSheet(){if($('#ov').hidden)return;hideOv.sheet();dropOv('sheet')}
 
 /* ---------- búsqueda ---------- */
 let IX=null,IXr=-1,PI=0;
-function index(){if(IX&&IXr===S.rev)return IX;const I={c:[],p:[]};for(const c of S.clubs){I.c.push({c,k:norm(`${c.n} ${c.fn||''} ${c.apodos||''} ${c.city}`),n:norm(c.n)});const K=curC(c),seen=new Set();const add=(n,r)=>{const k=norm(n);if(!k||seen.has(k))return;seen.add(k);I.p.push({c,n,r,k})};if(K.pres)add(K.pres,'Presidente');if(K.dt)add(K.dt,'Entrenador');if(K.mgr)add(K.mgr,'Fútbol');for(const x of arr(LV(c).comision))if(x&&x.nombre)add(str(x.nombre),str(x.cargo)||'Dirigente')}IX=I;IXr=S.rev;return I}
+function index(){if(IX&&IXr===S.rev)return IX;const I={c:[],p:[]};for(const c of S.clubs){I.c.push({c,k:norm(`${c.n} ${c.fn||''} ${c.apodos||''} ${c.city}`),n:norm(c.n)});const K=curC(c),seen=new Set();const add=(n,r)=>{const k=norm(n);if(!k||seen.has(k))return;seen.add(k);I.p.push({c,n,r,k})};if(K.pres)add(K.pres,'Presidente');if(K.dt)add(K.dt,'Entrenador');if(K.mgr)add(K.mgr,'Fútbol');for(const x of arr(LV(c).comision))if(x&&x.nombre)add(str(x.nombre),str(x.cargo)||'Dirigente')}I.f=fedIdx();IX=I;IXr=S.rev;return I}
 function openPal(){const p=$('#pal');p.hidden=false;pushOv('pal');const q=$('#pq');q.value='';palRender();q.focus()}
 function closePal(){if($('#pal').hidden)return;hideOv.pal();dropOv('pal')}
-function palRender(){const q=norm($('#pq').value.trim()),el=$('#pres');PI=0;const cb=(c,s)=>`<button type="button" data-go="${esc(c.id)}">${badge(c,40)}<div><b>${esc(c.n)}</b><span>${s||`${esc(D_(c.dv).name)}, ${esc(C_(c.c).name)}`}</span></div></button>`;
+function palRender(){const q=norm($('#pq').value.trim()),el=$('#pres');PI=0;$('#pq').placeholder=S.pick?'Club para comparar':'Club, dirigente o jugador';const cb=(c,s)=>`<button type="button" data-go="${esc(c.id)}">${badge(c,40)}<div><b>${esc(c.n)}</b><span>${s||`${esc(D_(c.dv).name)}, ${esc(C_(c.c).name)}`}</span></div></button>`;
  if(!q){const r=LS.get('rec',[]).map(id=>S.by[id]).filter(Boolean),f=[...S.favs].map(id=>S.by[id]).filter(c=>c&&!r.includes(c)).slice(0,8);const top=S.clubs.filter(c=>tierOf(c)===1&&c.s26.pos===1);el.innerHTML=`${r.length?`<h4>Recientes</h4>${r.map(c=>cb(c)).join('')}`:''}${f.length?`<h4>Tus clubes</h4>${f.map(c=>cb(c)).join('')}`:''}${!r.length&&!f.length?`<h4>Los primeros de cada liga</h4>${top.map(c=>cb(c)).join('')}`:''}`;palSel();return}
  const w=q.split(/\s+/),hit=k=>w.every(x=>k.includes(x)),sc=k=>k.startsWith(q)?0:k.includes(' '+q)?1:2,I=index();
- const cs=I.c.filter(x=>hit(x.k)).sort((a,b)=>sc(a.n)-sc(b.n)||hit(b.n)-hit(a.n)||tierOf(a.c)-tierOf(b.c)||a.n.localeCompare(b.n)).slice(0,8),ps=I.p.filter(x=>hit(x.k)).sort((a,b)=>sc(a.k)-sc(b.k)).slice(0,6),pl=q.length>2?players().filter(p=>hit(p.k)).sort((a,b)=>sc(a.k)-sc(b.k)||(pAge(a)||99)-(pAge(b)||99)).slice(0,10):[];
- el.innerHTML=(cs.length?`<h4>Clubes</h4>${cs.map(x=>cb(x.c)).join('')}`:'')+(ps.length?`<h4>Dirigentes y entrenadores</h4>${ps.map(x=>`<button type="button" data-go="${esc(x.c.id)}"><span class="av">${esc(x.n.split(/\s+/).map(y=>y[0]).slice(0,2).join('').toUpperCase())}</span><div><b>${esc(x.n)}</b><span>${esc(x.r)}, ${esc(x.c.n)}</span></div></button>`).join('')}`:'')+(pl.length?`<h4>Jugadores</h4>${pl.map(p=>`<button type="button" data-p="${p.i}">${badge(S.by[p.c],40)}<div><b>${esc(p.n)}</b><span>${esc([p.np?'':POSN[p.pos],pAge(p)?`${pAge(p)} años`:'',S.by[p.c].n].filter(Boolean).join(', '))}</span></div></button>`).join('')}`:'')||`<div class="empty" style="margin:18px 10px"><b>Sin resultados</b>Probá con el nombre del club, la ciudad, un dirigente o un jugador.</div>`;palSel()}
+ const cs=I.c.filter(x=>hit(x.k)).sort((a,b)=>sc(a.n)-sc(b.n)||hit(b.n)-hit(a.n)||tierOf(a.c)-tierOf(b.c)||a.n.localeCompare(b.n)).slice(0,S.pick?20:8),ps=S.pick?[]:I.p.filter(x=>hit(x.k)).sort((a,b)=>sc(a.k)-sc(b.k)).slice(0,6),fs=S.pick?[]:I.f.filter(x=>hit(x.k)).sort((a,b)=>sc(a.k)-sc(b.k)).slice(0,5),pl=q.length>2&&!S.pick?players().filter(p=>hit(p.k)).sort((a,b)=>sc(a.k)-sc(b.k)||(pAge(a)||99)-(pAge(b)||99)).slice(0,10):[];
+ el.innerHTML=(cs.length?`<h4>Clubes</h4>${cs.map(x=>cb(x.c)).join('')}`:'')+(ps.length?`<h4>Dirigentes y entrenadores</h4>${ps.map(x=>`<button type="button" data-go="${esc(x.c.id)}"><span class="av">${esc(x.n.split(/\s+/).map(y=>y[0]).slice(0,2).join('').toUpperCase())}</span><div><b>${esc(x.n)}</b><span>${esc(x.r)}, ${esc(x.c.n)}</span></div></button>`).join('')}`:'')+(fs.length?`<h4>Federaciones, ligas y grupos</h4>${fs.map(x=>`<button type="button" ${x.h?`data-go="${x.h}"`:x.f?`data-go="fed-${x.f.toLowerCase()}"`:`data-conf="${x.conf}"`}>${x.h?`<span class="av">${ico('red',21)}</span>`:fbadge(x.f||x.conf,40)}<div><b>${esc(x.n)}</b><span>${esc(x.r)}</span></div></button>`).join('')}`:'')+(pl.length?`<h4>Jugadores</h4>${pl.map(p=>`<button type="button" data-p="${p.i}">${badge(S.by[p.c],40)}<div><b>${esc(p.n)}</b><span>${esc([p.np?'':POSN[p.pos],pAge(p)?`${pAge(p)} años`:'',S.by[p.c].n].filter(Boolean).join(', '))}</span></div></button>`).join('')}`:'')||`<div class="empty" style="margin:18px 10px"><b>Sin resultados</b>Probá con el nombre del club, la ciudad, un dirigente o un jugador.</div>`;palSel()}
 function palSel(d=0){const b=$$('#pres button');if(!b.length)return;PI=(PI+d+b.length)%b.length;b.forEach((x,i)=>x.setAttribute('aria-selected',DESK.matches&&i===PI));if(d)b[PI].scrollIntoView({block:'nearest'})}
 
 /* ---------- desplazamiento, dock y «tirar para actualizar» ---------- */
@@ -46,7 +46,7 @@ function ptrInit(){const p=$('#page'),r=$('#ptr');let y0=null,d=0;p.addEventList
 
 /* ---------- escudos sin conexión: se guardan de a poco, una sola vez ---------- */
 async function warmCrests(){try{const sw=navigator.serviceWorker,cn=navigator.connection;if(!sw||!sw.controller||!('caches' in window)||!navigator.onLine||cn&&cn.saveData)return;
- const l=S.clubs.filter(c=>!DV_(c).asc||S.favs.has(c.id)).sort((a,b)=>(regOf(a.c)!==S.reg)-(regOf(b.c)!==S.reg)).map(c=>(EN(c).cr||[])[0]).filter(p=>p&&p.slice(0,2)!=='F:').map(p=>crURLs(p,true)[0]),key=l.length+'-'+(S.enr.cr_at||'');if(!l.length||LS.get('escudos','')===key)return;
+ const l=S.clubs.filter(c=>!DV_(c).asc||S.favs.has(c.id)).sort((a,b)=>(regOf(a.c)!==S.reg)-(regOf(b.c)!==S.reg)).map(c=>(EN(c).cr||[])[0]).filter(p=>p&&p.slice(0,2)!=='F:').map(p=>crURLs(p,true)[0]),key=l.length+'-'+(S.enr.cr_at||'');if(!l.length||LS.get('escudos','')===key)return;for(const f of FD()?[...Object.values(FD().c),...Object.values(FD().conf)]:[])for(const s of [true,false])l.unshift(crURLs(f.cr[0],s)[0]);
  const C=await caches.open('rc-escudos'),q=[];for(const u of l)if(!await C.match(u))q.push(u);let bad=0;
  await Promise.all([0,1,2].map(async()=>{while(q.length&&bad<5){const u=q.shift();try{const r=await fetch(u,{mode:'cors',credentials:'omit'});if(!r.ok)bad++}catch(e){bad++}await new Promise(r=>setTimeout(r,80))}}));if(!bad)LS.set('escudos',key)}catch(e){}}
 
@@ -111,6 +111,14 @@ document.addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let x;
  if(x=q('[data-act]')){act(x.dataset.act);return}
  if(x=q('[data-cal]')){try{calSheet(JSON.parse(x.dataset.cal))}catch(e){}return}
  if(x=q('[data-delp]')){const k=x.dataset.delp,id=x.dataset.id,o=S.P[k].find(y=>y.id===id);delP(k,id);if(o){const {id:_,...r}=o;toast({notes:'Nota borrada.',contacts:'Contacto borrado.',meets:'Reunión borrada.'}[k],['Deshacer',()=>addP(k,r)])}return}
+ if(S.pick&&(x=q('#pres [data-go]'))&&S.by[x.dataset.go]){e.preventDefault();cmpPick(x.dataset.go);return}
+ if(x=q('[data-conf]')){if(!$('#pal').hidden){hideOv.pal();const i=OV.indexOf('pal');if(i>=0)OV.splice(i,1,'sheet')}confSheet(x.dataset.conf);return}
+ if(x=q('[data-mkr]')){MK.r=x.dataset.mkr;refreshView();return}if(x=q('[data-fvr]')){FV.r=x.dataset.fvr;refreshView();return}
+ if(x=q('[data-fshare]')){const f=F_(x.dataset.fshare);if(f)shareText(f.n,fedTxt(x.dataset.fshare));return}
+ if(q('[data-cmpadd]')){S.pick=true;openPal();return}if(x=q('[data-cmppick]')){cmpPick(x.dataset.cmppick);return}if(q('[data-cmpshare]')){shareText('Comparación de clubes',cmpTxt());return}
+ if(x=q('[data-cmprm]')){const l=cmpIds().filter((_,i)=>i!==+x.dataset.cmprm);go(l.length?cmpH(l):'comparar');return}
+ if(q('[data-caadd]')){const l=CA.rows[CA.rows.length-1],d=Math.min(23,Math.max(+l.a,+l.b)+1);CA.rows.push({n:'',a:d,b:Math.min(23,d+1)});caSave();redraw();return}if(x=q('[data-carm]')){CA.rows.splice(+x.dataset.carm,1);caSave();redraw();return}if(q('[data-cashare]')){shareText('Calculadora de Club360',calcTxt());return}
+ if(x=q('[data-plf]')){Object.assign(PL,{q:'',pos:'',age:'',cc:'',nat:'',con:'',ori:'',lim:60},Object.fromEntries(new URLSearchParams(x.dataset.plf)));go('jugadores');return}
  if(x=q('[data-go]')){e.preventDefault();const h=x.dataset.go;if(x.hasAttribute('data-crest')){const b=$('.bdg',x);if(b)b.style.viewTransitionName='crest'}goFrom(h);return}
  if(x=q('[data-p]')){const p=players()[+x.dataset.p];if(p){if(!$('#pal').hidden){hideOv.pal();const i=OV.indexOf('pal');if(i>=0)OV.splice(i,1,'sheet')}playerSheet(p)}return}
  if(x=q('[data-exp]')){x.classList.toggle('clamp3');return}
@@ -133,9 +141,9 @@ function act(k){const c=S.view.k==='club'?S.by[S.view.id]:null;if(!c)return;
  if(k==='fav')toggleFav(c);if(k==='share')shareText(c.n,summary(c));if(k==='meet'){buzz();openMeet(c)}if(k==='sched')meetForm(c);if(k==='contact')contactForm(c);if(k==='speak')speak(c);if(k==='note')addNote(c,'note');if(k==='mnote')addNote(c,'mnote');if(k==='copyguide')shareText(`Reunión con ${c.n}`,guideText(c));if(k==='refresh')refresh(c);if(k==='cancel'){const b=S.busy[c.id];if(b)b.ctrl.abort()}}
 document.addEventListener('submit',e=>{if(e.target.id==='askf'){e.preventDefault();const c=S.by[S.view.id];if(c)ask(c,$('#ask').value)}});
 let qT;document.addEventListener('input',e=>{const t=e.target,c=S.view.k==='club'?S.view.id:'';
- if((t.id==='note'||t.id==='mnote')&&c)S.drafts['note:'+c]=t.value;if(t.id==='ask'&&c)S.drafts['ask:'+c]=t.value;if(t.id==='pq')palRender();if(t.id==='fq'){DV.q=t.value;refreshList()}
+ if((t.id==='note'||t.id==='mnote')&&c)S.drafts['note:'+c]=t.value;if(t.id==='ask'&&c)S.drafts['ask:'+c]=t.value;if(t.id==='pq')palRender();if(t.dataset&&t.dataset.ca&&t.tagName==='INPUT'&&t.type!=='checkbox')calcInput(t);if(t.id==='fq'){DV.q=t.value;refreshList()}
  if(t.id==='plq'){PL.q=t.value;PL.lim=60;clearTimeout(qT);qT=setTimeout(playersPaint,90)}});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='dsort'){DV.sort=t.value;refreshList()}if(t.id==='dfilt'){DV.filt=t.value;refreshList()}if(t.dataset&&t.dataset.pl){PL[t.dataset.pl]=t.value;PL.lim=60;playersPaint()}if(t.id==='bkF'&&t.files[0])restore(t.files[0])});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.ca&&(t.tagName==='SELECT'||t.type==='checkbox'))calcInput(t);if(t.id==='dsort'){DV.sort=t.value;refreshList()}if(t.id==='dfilt'){DV.filt=t.value;refreshList()}if(t.dataset&&t.dataset.pl){PL[t.dataset.pl]=t.value;PL.lim=60;playersPaint()}if(t.id==='bkF'&&t.files[0])restore(t.files[0])});
 document.addEventListener('focusin',e=>{if(!DESK.matches&&/^(input|textarea)$/i.test(e.target.tagName)&&!/checkbox|file|date|time/.test(e.target.type))document.body.classList.add('kb')});
 document.addEventListener('focusout',()=>document.body.classList.remove('kb'));
 document.addEventListener('keydown',e=>{const k=e.key,typing=/^(input|textarea|select)$/i.test((document.activeElement||{}).tagName||'');if(!S.meta)return;

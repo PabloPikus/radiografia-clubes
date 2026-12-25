@@ -33,7 +33,7 @@ const zOf=c=>{const d=DV_(c),s=c.s26;let z=d.zn;if(!z||!s)return '';if(!Array.is
    estado/<grupo>.copas = {'Champions League':{fecha, filas:[[id,puesto,equipos,pts,pj,g,e,p],…]}}
    estado/<grupo>.rachas = {id:{at:'AAAA-MM-DD', f:'GGEPG', u:[…], p:[…]}} con la forma de c.rx */
 const isoOK=x=>/^20\d\d-\d\d-\d\d$/.test(String(x||''));
-function applyTables(){for(const e of Object.values(S.estado||{})){if(!e||typeof e!=='object')continue;
+function applyTables(){fedMerge();for(const e of Object.values(S.estado||{})){if(!e||typeof e!=='object')continue;
  for(const [dv,t] of Object.entries(e.tablas||{})){const d=D_(dv);if(!d||!t||!isoOK(t.fecha))continue;const sea=str(t.temporada)||d.sea||'2026',nueva=sea!==(d.sea||'2026');if(!nueva&&!d.prog||t.fecha<=(d.upd||S.meta.verified))continue;
   const cl=S.clubs.filter(c=>c.dv===dv),bien=l=>arr(l).filter(f=>Array.isArray(f)&&S.by[f[0]]&&S.by[f[0]].dv===dv&&f.length>7&&f.slice(1,8).every(x=>Number.isFinite(x))&&f[3]+f[4]+f[5]===f[2]);
   if(t.grupos){let n=0;if(!nueva)for(const [g,l] of Object.entries(t.grupos)){const k=cl.filter(c=>c.s26.t===g),F=bien(l).filter(f=>S.by[f[0]].s26.t===g);if(!k.length||F.length!==k.length||new Set(F.map(f=>f[0])).size!==k.length)continue;n++;F.forEach((f,i)=>Object.assign(S.by[f[0]].s26,{pos:i+1,of:F.length,pts:f[1],pj:f[2],g:f[3],e:f[4],p:f[5],gf:f[6],gc:f[7],u:t.fecha}))}if(n)d.upd=t.fecha;continue}
@@ -187,7 +187,8 @@ function players(){if(_P&&_Pr===S.rev)return _P;const out=[],add=p=>{p.k=norm(p.
   for(const p of arr(E.yj))if(!have.has(norm(p[0]))){have.add(norm(p[0]));add({n:p[0],pos:p[1],nat:p[2]||'',b:'',con:'',from:'',no:0,f:'F',form:'',sel:'',c:c.id,src:'j'})}
   for(const x of arr(PF(c).promesas))if(x&&x.nombre&&!have.has(norm(x.nombre))){have.add(norm(x.nombre));const t=norm(x.posicion);add({n:str(x.nombre),pos:/arq|goleir/.test(t)?0:/def|lateral|zag|central/.test(t)?1:/del|atac|extrem|punta/.test(t)?3:2,nat:'',b:'',age:+x.edad||null,con:'',from:'',no:0,f:'F',form:'',sel:'',nota:str(x.nota),c:c.id,src:'r'})}}
  _P=out;_Pr=S.rev;return out}
-const pAge=p=>p.age||ageOf(p.b);
+/* la edad se calcula una sola vez por jugador: la lista completa se ordena por edad */
+const pAge=p=>p.age||(p.ag!==undefined?p.ag:p.ag=ageOf(p.b));
 
 /* ---------- cambios desde la última visita ---------- */
 function trackChanges(){const prev=LS.get('snap',null),now={};for(const c of S.clubs){const K=curC(c);now[c.id]=[K.pres,K.dt]}
