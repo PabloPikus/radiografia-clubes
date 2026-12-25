@@ -7,28 +7,41 @@ const EN=c=>(c&&S.enr.c[c.id])||{};
 const at=c=>S.live[c.id]?+S.live[c.id].at:0, pat=c=>S.perfil[c.id]?+S.perfil[c.id].at:0;
 const GRP=[{id:'br',cc:'BR',t:'Brasil',s:'Série A y Série B',dia:'miércoles'},{id:'cl',cc:'CL',t:'Chile',s:'Primera y Ascenso',dia:'jueves'},{id:'uy',cc:'UY',t:'Uruguay',s:'Primera y Segunda',dia:'viernes'},{id:'co',cc:'CO',t:'Colombia',s:'Liga y Torneo DIMAYOR',dia:'sábado'},{id:'py',cc:'PY',t:'Paraguay',s:'Primera e Intermedia',dia:'domingo'},{id:'ve',cc:'VE',t:'Venezuela',s:'FUTVE y FUTVE 2',dia:'domingo'},{id:'ar1',cc:'AR',t:'Argentina',s:'Liga Profesional',dia:'lunes'},{id:'ar2',cc:'AR',t:'Argentina',s:'Primera Nacional',dia:'martes'},
  {id:'eu1',cc:'GB',ccs:['GB','ES','IT'],t:'Inglaterra, España e Italia',s:'primera categoría',dia:'martes'},{id:'eu2',cc:'DE',ccs:['DE','FR','PT'],t:'Alemania, Francia y Portugal',s:'primera categoría',dia:'miércoles'},{id:'eu3',cc:'NL',ccs:['NL','BE','GR'],t:'Países Bajos, Bélgica y Grecia',s:'primera categoría',dia:'jueves'},{id:'am2',cc:'MX',ccs:['MX','US'],t:'México y Estados Unidos',s:'primera categoría',dia:'viernes'},{id:'am1',cc:'PE',ccs:['PE','BO'],t:'Perú y Bolivia',s:'primera categoría',dia:'sábado'}];
-const inGrp=(g,c)=>g.ccs?g.ccs.includes(c.c):c.c===g.cc&&(g.id==='ar1'?c.dv==='ar1':g.id==='ar2'?c.dv==='ar2':true);
+/* las categorías del ascenso (asc) no entran en la revisión semanal: su tabla y su racha se actualizan todos los días */
+const inGrp=(g,c)=>DV_(c).asc?false:g.ccs?g.ccs.includes(c.c):c.c===g.cc&&(g.id==='ar1'?c.dv==='ar1':g.id==='ar2'?c.dv==='ar2':true);
 /* copas internacionales de un país: en Europa y Norteamérica vienen en «cups»; en Sudamérica, en «lib» y «sud» */
 const cupsOf=cc=>{const C=C_(cc);return (C.cups||[{t:'Copa Libertadores 2027',ids:arr(C.lib)},{t:'Copa Sudamericana 2027',ids:arr(C.sud)}]).filter(x=>arr(x.ids).length)};
 const inCup=c=>cupsOf(c.c).some(x=>x.ids.includes(c.id));
 /* temporada: en Sudamérica es el año; en Europa va de un año al otro y está en curso */
 const DV_=c=>D_(c.dv)||{}, seaOf=c=>DV_(c).sea||'2026', enCurso=c=>!!DV_(c).prog;
-const enLiga=d=>d.name==='LaLiga'?d.name:`la ${d.name}`;
+/* nivel de la categoría: 1 es la primera. Sirve también para temporadas viejas de categorías que no están en la base */
+/* hay clubes de los que se sabe la categoría pero no el puesto: su tabla no se publica */
+const conT=c=>!!c.s26&&c.s26.pos!=null;
+const nivel=dv=>(D_(dv)||{}).tier||+String(dv).slice(-1)||1, tierOf=c=>nivel(c.dv);
+/* «la Serie B», «el Torneo Federal A», «LaLiga»; y con «de»: «del Torneo Federal A» */
+const enLiga=d=>/^LaLiga/.test(d.name)?d.name:`${/^Torneo/.test(d.name)?'el':'la'} ${d.name}`;
+const deLiga=d=>`de ${enLiga(d)}`.replace(/^de el /,'del ');
 /* zona de la tabla según el puesto (copas, promoción, descenso) */
-const ZT={c1:['Zona de Champions League','cup'],c2:['Zona de Europa League','cup'],c3:['Zona de Conference League','cup'],pe:['Zona de playoff por Europa','cup'],pt:['Zona de playoff por el título','cup'],pr:['En zona de promoción por el descenso','warn'],de:['En zona de descenso','bad'],pd:['Zona de playoff por el descenso','warn'],li:['Zona de liguilla','cup']};
-const zOf=c=>{const z=DV_(c).zn,s=c.s26;return z&&s?z[s.pos-1]||'':''};
+const ZT={c1:['Zona de Champions League','cup'],c2:['Zona de Europa League','cup'],c3:['Zona de Conference League','cup'],pe:['Zona de playoff por Europa','cup'],pt:['Zona de playoff por el título','cup'],pr:['En zona de promoción por el descenso','warn'],de:['En zona de descenso','bad'],pd:['Zona de playoff por el descenso','warn'],li:['Zona de liguilla','cup'],as:['En zona de ascenso','cup'],pa:['Zona de playoff por el ascenso','cup'],ga:['Zona de la fase por el ascenso','cup'],gd:['Zona de la fase por la permanencia','warn']};
+/* zn: una lista por puesto o, si los grupos difieren, una por grupo. Con rz, los equipos filiales no pueden ascender y su lugar pasa al siguiente */
+let _E={},_Er=-1;
+const sinFil=c=>{if(_Er!==S.rev){_E={};_Er=S.rev}const k=c.dv+c.s26.t;if(!_E[k])_E[k]=S.clubs.filter(x=>x.res&&x.dv===c.dv&&x.s26.t===c.s26.t).map(x=>x.s26.pos);return c.s26.pos-_E[k].filter(p=>p<c.s26.pos).length};
+const zOf=c=>{const d=DV_(c),s=c.s26;let z=d.zn;if(!z||!s)return '';if(!Array.isArray(z))z=z[zShort(zoneOf(s))]||[];const a=z[s.pos-1]||'';if(!d.rz)return a;const up=/^(as|pa|ga)$/;if(c.res)return up.test(a)?'':a;const b=z[sinFil(c)-1]||'';return up.test(b)?b:up.test(a)?'':a};
 /* tablas de la temporada en curso que trae la actualización semanal: pisan a las de la base cuando son más nuevas.
    estado/<grupo>.tablas = {gb1:{fecha:'AAAA-MM-DD', temporada?:'Clausura 2027', filas:[[id,pts,pj,g,e,p,gf,gc],…]}} en el orden de la tabla
+   En las categorías con grupos, en lugar de filas va grupos: {'Grupo 1 2026/27':[[…]], …}, con el mismo rótulo que c.s26.t
    estado/<grupo>.copas = {'Champions League':{fecha, filas:[[id,puesto,equipos,pts,pj,g,e,p],…]}}
    estado/<grupo>.rachas = {id:{at:'AAAA-MM-DD', f:'GGEPG', u:[…], p:[…]}} con la forma de c.rx */
 const isoOK=x=>/^20\d\d-\d\d-\d\d$/.test(String(x||''));
 function applyTables(){for(const e of Object.values(S.estado||{})){if(!e||typeof e!=='object')continue;
  for(const [dv,t] of Object.entries(e.tablas||{})){const d=D_(dv);if(!d||!t||!isoOK(t.fecha))continue;const sea=str(t.temporada)||d.sea||'2026',nueva=sea!==(d.sea||'2026');if(!nueva&&!d.prog||t.fecha<=(d.upd||S.meta.verified))continue;
-  const cl=S.clubs.filter(c=>c.dv===dv),F=arr(t.filas).filter(f=>Array.isArray(f)&&S.by[f[0]]&&S.by[f[0]].dv===dv&&f.length>7&&f.slice(1,8).every(x=>Number.isFinite(x))&&f[3]+f[4]+f[5]===f[2]);
+  const cl=S.clubs.filter(c=>c.dv===dv),bien=l=>arr(l).filter(f=>Array.isArray(f)&&S.by[f[0]]&&S.by[f[0]].dv===dv&&f.length>7&&f.slice(1,8).every(x=>Number.isFinite(x))&&f[3]+f[4]+f[5]===f[2]);
+  if(t.grupos){let n=0;if(!nueva)for(const [g,l] of Object.entries(t.grupos)){const k=cl.filter(c=>c.s26.t===g),F=bien(l).filter(f=>S.by[f[0]].s26.t===g);if(!k.length||F.length!==k.length||new Set(F.map(f=>f[0])).size!==k.length)continue;n++;F.forEach((f,i)=>Object.assign(S.by[f[0]].s26,{pos:i+1,of:F.length,pts:f[1],pj:f[2],g:f[3],e:f[4],p:f[5],gf:f[6],gc:f[7],u:t.fecha}))}if(n)d.upd=t.fecha;continue}
+  const F=bien(t.filas);
   if(F.length!==cl.length||new Set(F.map(f=>f[0])).size!==cl.length)continue;
   F.forEach((f,i)=>{const c=S.by[f[0]],s=c.s26;if(nueva){const h=EN(c).h;if(h)h[(d.sea||'2026').replace('Apertura ','Ap. ').replace('Clausura ','Cl. ')]=[dv,s.pos,s.of];s.t=`${d.name} ${sea}`;s.extra=[]}Object.assign(s,{pos:i+1,of:F.length,pts:f[1],pj:f[2],g:f[3],e:f[4],p:f[5],gf:f[6],gc:f[7],u:t.fecha})});
   d.upd=t.fecha;d.sea=sea;d.prog=1}
- for(const [id,r] of Object.entries(e.rachas||{})){const c=S.by[id];if(!c||!r||!isoOK(r.at)||r.at<=rxAt(c)||!/^[GEP]{1,5}$/.test(r.f||''))continue;const u=arr(r.u),p=arr(r.p);c.rx={at:r.at,f:r.f,u:isoOK(u[0])&&Number.isFinite(u[3])&&Number.isFinite(u[4])?u:null,p:/^20\d\d-\d\d-\d\dT\d\d:\d\d$/.test(p[0]||'')?p:null}}
+ for(const [id,r] of Object.entries(e.rachas||{})){const c=S.by[id];if(!c||!r||!isoOK(r.at)||r.at<=rxAt(c)||!/^[GEP]{1,5}$/.test(r.f||''))continue;const u=arr(r.u),p=arr(r.p);c.rx={at:r.at,f:r.f,u:isoOK(u[0])&&Number.isFinite(u[3])&&Number.isFinite(u[4])?u:null,p:/^20\d\d-\d\d-\d\d(T\d\d:\d\d)?$/.test(p[0]||'')?p:null}}
  for(const [comp,t] of Object.entries(e.copas||{})){if(!t||!isoOK(t.fecha))continue;for(const f of arr(t.filas))if(Array.isArray(f)&&S.by[f[0]]&&S.enr.c[f[0]]&&f.slice(1,8).every(x=>Number.isFinite(x))&&f.length>7){const x=S.enr.c[f[0]];if(!x.eu||t.fecha>(x.eu[8]||S.enr.at||''))x.eu=[comp,...f.slice(1,8),t.fecha]}}}}
 const euAt=e=>isoToDmy(e[8]||S.enr.at||'');
 const cupNm=q=>String(q).replace(/ 20\d\d(\/\d\d)?/,'');
@@ -44,7 +57,7 @@ function curC(c){const L=LV(c);const f=(a,b)=>str(a)||str(b)||'';const no=/^(sin
 const reVac=/^(vacante|cargo vacante|sin\s|a (definir|confirmar)|por (definir|confirmar)|no (hay|se encontr))/i;
 /* fechas DD/MM/AAAA que aparecen en un texto */
 const datesIn=s=>[...String(s||'').matchAll(/(\d{1,2})\/(\d{1,2})\/(20\d\d)/g)].map(m=>`${m[3]}-${pad2(m[2])}-${pad2(m[1])}`);
-function dtState(c){const T=curC(c).dtT;if(!T||reVac.test(T))return {k:'vac',t:'Cargo vacante o sin confirmar'};
+function dtState(c){const T=curC(c).dtT;if(!T&&DV_(c).asc)return {k:'nd',t:''};if(!T||reVac.test(T))return {k:'vac',t:'Cargo vacante o sin confirmar'};
  if(/^[^(]*\((?:[^)]{0,26})?interin/i.test(T)&&!/confirmad|ratific|oficializ|efectiviz|contin[úu]a|sigui[óo] al frente/i.test(T))return {k:'int',t:'Interino'};
  const H=T.slice(0,190),chg=/reemplaz|en lugar de|tras la salida|\bllega|vuelve|volvi[óo]/i.test(T);
  const stay=/renov[óo]|ratific/i.test(T)&&!/reemplaz|en lugar de/i.test(T);if(!stay)for(const m of H.matchAll(/((?:no (?:estaba|fue|se)|sin(?: \w+)?)\s+)?(asumi[óo]|presentad[oa]|anunciad[oa]|oficializad[oa]|confirmad[oa]|desde|designad[oa]|contratad[oa]|llega|llegó|volvió|firm[óo])([^.;)]{0,60}?)(\d{1,2}\/\d{1,2}\/20\d\d)/gi)){if(m[1]||(/^confirmad/i.test(m[2])&&!chg))continue;const iso=dmyToIso(m[4]),d=daysTo(iso);if(d>=-80&&d<=20)return {k:'new',t:`Nuevo, desde el ${m[4]}`,iso}}
@@ -96,27 +109,29 @@ const rxN=x=>S.by[x]?S.by[x].n:str(x);
 const rxAt=c=>(c.rx&&c.rx.at)||S.meta.rx_at||'';
 function lastTxt(c){const u=c.rx&&c.rx.u;if(!u)return '';const [d,s,o,a,b,k]=u;return `${a>b?`Le ganó ${a}-${b} a`:a<b?`Perdió ${a}-${b} con`:`Empató ${a}-${b} con`} ${rxN(o)}, de ${s==='L'?'local':'visitante'}, el ${isoToDmy(d)}${k?` (${RXC[k]||k})`:''}`}
 /* próximo partido, con la hora del teléfono; se oculta cuando ya pasó */
-function nextTxt(c){const p=c.rx&&c.rx.p;if(!p)return '';const d=new Date(p[0]+'Z');if(isNaN(d)||d<Date.now()-72e5)return '';const w=['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()];return `${rxN(p[2])}, de ${p[1]==='L'?'local':'visitante'}${p[3]?` (${RXC[p[3]]||p[3]})`:''}, el ${w} ${d.getDate()}/${d.getMonth()+1} a las ${pad2(d.getHours())}:${pad2(d.getMinutes())}`}
+function nextTxt(c){const p=c.rx&&c.rx.p;if(!p)return '';const h=p[0].length>10,d=new Date(h?p[0]+'Z':p[0]+'T12:00');if(isNaN(d)||d<Date.now()-(h?72e5:432e5))return '';const w=['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()];return `${rxN(p[2])}, de ${p[1]==='L'?'local':'visitante'}${p[3]?` (${RXC[p[3]]||p[3]})`:''}, el ${w} ${d.getDate()}/${d.getMonth()+1}${h?` a las ${pad2(d.getHours())}:${pad2(d.getMinutes())}`:''}`}
 const nextOf=c=>str(LV(c).proximo_partido)||nextTxt(c);
 const formHTML=(f,big)=>big?`<span class="form" role="img" aria-label="Últimos partidos, el más reciente al final: ${f.map(x=>({G:'ganó',E:'empató',P:'perdió'}[x])).join(', ')}">${f.map(x=>`<span class="${x}" aria-hidden="true">${x}</span>`).join('')}</span>`:`<span class="fm" aria-hidden="true">${f.map(x=>`<i class="${x}"></i>`).join('')}</span>`;
 
 /* frase de la temporada */
 const GEP=(g,e,p)=>`${g} ${g===1?'ganado':'ganados'}, ${e} ${e===1?'empatado':'empatados'} y ${p} ${p===1?'perdido':'perdidos'}`;
 const PHRASE={ar1:'la tabla anual 2026 de la Liga Profesional',br1:'la Série A 2026',br2:'la Série B 2026',cl1:'la Liga de Primera 2026',cl2:'la Liga de Ascenso 2026',uy1:'la Tabla Anual 2026 del Uruguayo',uy2:'la Segunda División 2026',co1:'la reclasificación 2026 de la Liga DIMAYOR',co2:'la reclasificación 2026 del Torneo DIMAYOR',py1:'la tabla acumulada 2026 de la Copa de Primera',py2:'la División Intermedia 2026',ve1:'la tabla acumulada 2026 de la Liga FUTVE'};
-const zoneOf=s=>/^(Zona|Grupo)\b/.test(s.t)?s.t.replace(/\s*2026\s*$/,''):'';
-function seasonLine(c){const s=c.s26;if(!s)return '';const z=zoneOf(s),d=DV_(c);
- if(d.prog){const w=ZT[zOf(c)];let t=`Va ${s.pos}.º de ${s.of} en ${enLiga(d)} ${d.sea}, con ${s.pts} puntos en ${plural(s.pj,'partido','partidos')} (${GEP(s.g,s.e,s.p)}).`;if(w)t+=` Hoy está en ${w[0].replace(/^(En z|Z)ona/,'zona')}.`;const q=3*s.g+s.e-s.pts;if(q>0)t+=` La tabla le descuenta ${plural(q,'punto','puntos')} por sanción.`;return t}
- const z1=z.charAt(0).toLowerCase()+z.slice(1);const where=z?`${/^zona/i.test(z)?'la':'el'} ${/^zona/i.test(z)?z:z1} de la ${D_(c.dv).name} 2026`:PHRASE[c.dv]||d.ph||s.t;
+const reZ=/^(Zona|Grupo|Región|Conferencia|Sector|Liguilla de|Torneo (?=Inicial|Final))\s*/,zoneOf=s=>reZ.test(s.t)?s.t.replace(/\s*20\d\d(\/\d\d)?\s*$/,''):'',zShort=z=>z.replace(reZ,'').replace(/ \(.*\)$/,'');
+/* «el grupo 3», «la zona A», «la conferencia Este» */
+const artZ=z=>`${/^(Zona|Región|Conferencia|Liguilla)/.test(z)?'la':'el'} ${/^(Zona|Torneo)/.test(z)?z:z.charAt(0).toLowerCase()+z.slice(1)}`;
+function seasonLine(c){const s=c.s26;if(!conT(c))return '';const z=zoneOf(s),d=DV_(c);
+ if(d.prog){const w=ZT[zOf(c)];let t=`Va ${s.pos}.º de ${s.of} en ${z?`${artZ(z)} ${deLiga(d)}`:enLiga(d)} ${d.sea}, con ${s.pts} puntos en ${plural(s.pj,'partido','partidos')} (${GEP(s.g,s.e,s.p)}).`;if(w)t+=` Hoy está en ${w[0].replace(/^(En z|Z)ona/,'zona')}.`;const q=3*s.g+s.e-s.pts;if(q>0)t+=` La tabla le descuenta ${plural(q,'punto','puntos')} por sanción.`;return t}
+ const where=z?`${artZ(z)} ${d.dz||`${deLiga(d)} ${d.sea||'2026'}`}`:PHRASE[c.dv]||d.ph||s.t;
  let t=`Terminó ${s.pos}.º de ${s.of} en ${where}, con ${s.pts} puntos (${GEP(s.g,s.e,s.p)}).`;
  const ded=3*s.g+s.e-s.pts;if(ded>0)t+=` La tabla le descuenta ${plural(ded,'punto','puntos')} por sanción.`;if(c.movTxt)t+=` ${c.movTxt}.`;return t}
 function clubTags(c){const t=[];
  arr(c.hon).filter(h=>reY.test(h)&&/Campe[oó]n|Copa |Torneo|Supercopa|Paulista/.test(h)&&!/Subcampe|Finalista|Semifinal/.test(h)).slice(0,3).forEach(h=>t.push(['ok',h]));
  arr(c.q27).forEach(q=>t.push(['cup',q]));
  if(c.mov&&c.movTxt)t.push([c.mov==='up'?'ok':c.mov==='down'?'bad':'warn',c.movTxt]);
- if(arr(C_(c.c).asc).includes(c.id))t.push(['','Recién ascendido']);const z=enCurso(c)&&zOf(c);if(z==='de'||z==='pr')t.push([ZT[z][1],ZT[z][0]]);
+ if(arr(C_(c.c).asc).includes(c.id))t.push(['','Recién ascendido']);const z=enCurso(c)&&zOf(c);if(/^(de|pr|as|pa)$/.test(z||''))t.push([ZT[z][1],ZT[z][0]]);
  if(fifaBan(c))t.push(['warn','En la lista de inhibidos de la FIFA']);
  return t.map(([k,v])=>`<span class="tag ${k}">${esc(v)}</span>`).join('')}
-function wikiURL(c){const w=c.w||(EN(c).w||{}).wp;const m=/^(es|pt|en):(.+)$/.exec(w||'');return m?`https://${m[1]}.wikipedia.org/wiki/${encodeURIComponent(m[2].replace(/ /g,'_'))}`:null}
+function wikiURL(c){const w=c.w||(EN(c).w||{}).wp;const m=/^(es|pt|en|it|fr|de):(.+)$/.exec(w||'');return m?`https://${m[1]}.wikipedia.org/wiki/${encodeURIComponent(m[2].replace(/ /g,'_'))}`:null}
 
 /* foto del estadio (Wikimedia Commons) */
 function photo(c){const f=EN(c).f;if(!f||!f[6])return null;const n=encodeURIComponent(f[0].replace(/ /g,'_')).replace(/'/g,'%27');const base='https://upload.wikimedia.org/wikipedia/commons/';
@@ -125,7 +140,7 @@ function photo(c){const f=EN(c).f;if(!f||!f[6])return null;const n=encodeURIComp
 
 /* hora local del club */
 const TZ={AR:'America/Argentina/Buenos_Aires',UY:'America/Montevideo',CL:'America/Santiago',PY:'America/Asuncion',CO:'America/Bogota',VE:'America/Caracas',BR:'America/Sao_Paulo',PE:'America/Lima',BO:'America/La_Paz',GB:'Europe/London',ES:'Europe/Madrid',IT:'Europe/Rome',FR:'Europe/Paris',PT:'Europe/Lisbon',DE:'Europe/Berlin',NL:'Europe/Amsterdam',BE:'Europe/Brussels',GR:'Europe/Athens',MX:'America/Mexico_City',US:'America/New_York'};
-const TZBR={CE:'America/Fortaleza',Ceará:'America/Fortaleza',BA:'America/Bahia',Bahia:'America/Bahia',PE:'America/Recife',Pernambuco:'America/Recife',PA:'America/Belem',Pará:'America/Belem',AL:'America/Maceio',Alagoas:'America/Maceio',MT:'America/Cuiaba','Mato Grosso':'America/Cuiaba'};
+const TZBR={CE:'America/Fortaleza',Ceará:'America/Fortaleza',BA:'America/Bahia',Bahia:'America/Bahia',PE:'America/Recife',Pernambuco:'America/Recife',PA:'America/Belem',Pará:'America/Belem',AL:'America/Maceio',Alagoas:'America/Maceio',MT:'America/Cuiaba','Mato Grosso':'America/Cuiaba',AM:'America/Manaus',RR:'America/Boa_Vista',RO:'America/Porto_Velho',AC:'America/Rio_Branco',MS:'America/Campo_Grande'};
 function localTime(c){try{return new Intl.DateTimeFormat('es-AR',{timeZone:c.tz||(c.c==='BR'&&TZBR[c.reg])||TZ[c.c],hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){return ''}}
 /* aniversario */
 function aniv(c){if(!/^\d{4}-\d\d-\d\d$/.test(c.fund||''))return null;const [y,m,d]=c.fund.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);let n=new Date(t.getFullYear(),m-1,d);if(n<t)n=new Date(t.getFullYear()+1,m-1,d);return {iso:isoOf(n),days:Math.round((n-t)/864e5),age:n.getFullYear()-y,c}}
@@ -144,7 +159,7 @@ let _R=null,_Rr=-1;
 function radar(){if(_R&&_Rr===S.rev)return _R;const R={needs:[],dts:[],votes:[],money:[],moves:[],news:[],bans:[],kids:[],ends:[]};
  for(const c of S.clubs){const L=LV(c),A=at(c);
   for(const t of arr(L.necesidades).map(str).filter(Boolean)){const k=needKeys(t);if(k.length===1&&k[0]==='dt')continue;R.needs.push({c,t,k,at:A})}
-  const st=dtState(c);if(st.k!=='ok')R.dts.push({c,...st,x:curC(c)});
+  const st=dtState(c);if(st.k!=='ok'&&st.k!=='nd')R.dts.push({c,...st,x:curC(c)});
   const v=str(L.proximas_elecciones);if(v&&!/^(sin fecha|sin dato|no se|no hubo|no hay)|no se encontr[óo] elecci/i.test(v)&&!datesIn(v.slice(0,90)).some(d=>daysTo(d)<0&&daysTo(d)>-45)){const now=todayISO(),cd=[];
    for(const m of v.matchAll(/(\d{1,2})\/(\d{1,2})\/(20\d\d)/g)){const k=`${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;if(k>=now)cd.push([m.index,k])}
    for(const m of v.matchAll(new RegExp(`(${MESL.join('|')}|setiembre) (?:de |del )?(20\\d\\d)`,'gi'))){const i=m[1].toLowerCase()==='setiembre'?9:MESL.indexOf(m[1].toLowerCase())+1,k=`${m[2]}-${pad2(i)}`;if(k>=now.slice(0,7))cd.push([m.index,k])}
@@ -157,8 +172,8 @@ function radar(){if(_R&&_Rr===S.rev)return _R;const R={needs:[],dts:[],votes:[],
   for(const y of youth(c))R.kids.push({...y,c});
   for(const x of expiring(c))R.ends.push({...x,club:c})}
  R.needs.sort((a,b)=>b.at-a.at);R.votes.sort((a,b)=>a.k.localeCompare(b.k));R.news.sort((a,b)=>b.iso.localeCompare(a.iso));R.moves.sort((a,b)=>b.iso.localeCompare(a.iso)||b.at-a.at);
- const o={vac:0,int:1,new:2,dud:3};R.dts.sort((a,b)=>o[a.k]-o[b.k]||(b.iso||'').localeCompare(a.iso||'')||(a.c.dv.slice(-1)-b.c.dv.slice(-1)));
- R.bans.sort((a,b)=>b.l.length-a.l.length);R.ends.sort((a,b)=>(a.con||'9').localeCompare(b.con||'9')||a.club.dv.slice(-1)-b.club.dv.slice(-1)||a.club.n.localeCompare(b.club.n));
+ const o={vac:0,int:1,new:2,dud:3};R.dts.sort((a,b)=>o[a.k]-o[b.k]||(b.iso||'').localeCompare(a.iso||'')||(tierOf(a.c)-tierOf(b.c)));
+ R.bans.sort((a,b)=>b.l.length-a.l.length);R.ends.sort((a,b)=>(a.con||'9').localeCompare(b.con||'9')||tierOf(a.club)-tierOf(b.club)||a.club.n.localeCompare(b.club.n));
  _R=R;_Rr=S.rev;return R}
 
 /* ---------- índice de jugadores ---------- */
@@ -184,7 +199,7 @@ function trackChanges(){const prev=LS.get('snap',null),now={};for(const c of S.c
 /* ---------- textos listos para compartir ---------- */
 function summary(c){const C=C_(c.c),d=D_(c.dv),s=c.s26,K=curC(c),L=LV(c),l=[`*${c.n}* (${C.name}, ${d.name})`];
  if(K.pres)l.push(`Presidente: ${K.pres}`);if(K.dt)l.push(`Entrenador: ${K.dt}`);if(K.mgr)l.push(`Fútbol: ${K.mgr}`);
- l.push(`${s.t}: ${s.pos}.º de ${s.of}, ${s.pts} puntos${enCurso(c)?` en ${plural(s.pj,'partido','partidos')}`:''}`);if(c.movTxt)l.push(c.movTxt);if(arr(c.q27).length)l.push(cupSay(c));
+ if(conT(c))l.push(`${s.t}: ${s.pos}.º de ${s.of}, ${s.pts} puntos${enCurso(c)?` en ${plural(s.pj,'partido','partidos')}`:''}`);if(c.movTxt)l.push(c.movTxt);if(arr(c.q27).length)l.push(cupSay(c));
  const f=formOf(c);if(f.length)l.push(`Últimos partidos: ${f.join(' ')}`);
  const nd=arr(L.necesidades).map(str).filter(Boolean);if(nd.length)l.push(`Busca: ${nd.slice(0,4).join('; ')}`);
  const y=youth(c);if(y.length)l.push(`Juveniles en selección: ${y.slice(0,6).map(x=>`${x.n} (${x.sel})`).join(', ')}`);

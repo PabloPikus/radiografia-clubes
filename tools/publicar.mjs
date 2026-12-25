@@ -4,6 +4,9 @@
 //   node tools/publicar.mjs --config <archivo> --clubs <archivo> --perfil <archivo> --estado <archivo>
 //     Los archivos son las copias de las colecciones de la base (un documento JSON por línea).
 //     --config es la copia del documento config/app, que trae el código de acceso.
+//     Con --ligas, además, trae de ESPN y Wikipedia las tablas, las rachas y los próximos partidos de las ligas en curso (tools/ligas.mjs).
+// Solo las ligas, sin tocar lo demás:
+//   node tools/publicar.mjs --config <archivo> --ligas
 // Base (solo cuando cambian clubes, tablas o planteles):
 //   node tools/publicar.mjs --codigo XXXXX-XXXXX --base base.json
 // Revisar lo publicado:
@@ -34,16 +37,22 @@ const write=async(k,obj,at)=>{const raw=Buffer.from(JSON.stringify(obj)),h=creat
  const b=await enc(zlib.gzipSync(raw,{level:9}));fs.mkdirSync(D,{recursive:true});fs.writeFileSync(path.join(D,k+'.bin'),b);V[k]={v:h,at,kb:Math.round(b.length/1024)};console.log(`${k}: ${Math.round(raw.length/1024)} KB, publicado ${V[k].kb} KB`);return true};
 if(A.ver){const b=await read('base'),l=await read('live');console.log(JSON.stringify({version:V,clubes:b.clubs.length,actualidad:Object.keys(l.clubs).length,perfiles:Object.keys(l.perfil).length,estado:Object.keys(l.estado)},null,1));process.exit(0)}
 let ch=false;
+/* ligas en curso: si algo no se puede leer, queda lo de la vez anterior */
+let asc=null,antes=null;if(V.live){try{antes=await read('live')}catch(e){}}
+const ascAnt=(antes&&antes.estado&&antes.estado.asc)||null;
+if(A.ligas){try{const {ligas}=await import('./ligas.mjs');const r=await ligas(A.base?JSON.parse(fs.readFileSync(A.base,'utf8')):await read('base'),ascAnt||{});if(r.sirve)asc=r.asc;console.log(r.error?`ligas: ${r.error}`:r.sirve?r.resumen:`${r.resumen}; queda lo anterior`)}catch(e){console.log('ligas: no se pudieron leer, queda lo anterior. '+e.message)}}
 if(A.base){const b=JSON.parse(fs.readFileSync(A.base,'utf8'));if(!Array.isArray(b.clubs)||b.clubs.length<200||!b.meta||!b.enr)die('la base está incompleta');ch=await write('base',b,new Date().toISOString().slice(0,10))||ch}
 if(A.clubs){const C=docs(A.clubs),P=A.perfil?docs(A.perfil):{},E=A.estado?docs(A.estado):{};
  const ok=o=>o&&typeof o==='object'&&Number.isFinite(+o.at)&&o.data&&typeof o.data==='object'&&!Array.isArray(o.data);
  const clubs={},perfil={};for(const [k,d] of Object.entries(C))if(/^[a-z]{2}-[a-z0-9]+$/.test(k)&&ok(d))clubs[k]={at:+d.at,by:String(d.by||'semanal'),data:d.data,...(Array.isArray(d.src)&&d.src.length?{src:d.src}:{})};
  for(const [k,d] of Object.entries(P))if(/^[a-z]{2}-[a-z0-9]+$/.test(k)&&ok(d))perfil[k]={at:+d.at,by:String(d.by||'semanal'),data:d.data};
  const estado={};for(const [k,d] of Object.entries(E))if(/^[a-z0-9]{2,8}$/.test(k))estado[k]=d;
- let prev=null;if(V.live){try{prev=await read('live')}catch(e){}}
+ const prev=antes;
  const n=Object.keys(clubs).length;if(n<200)die(`solo llegaron ${n} clubes: no publico para no perder datos`);if(prev&&n<Object.keys(prev.clubs).length)die(`llegaron ${n} clubes y ya había ${Object.keys(prev.clubs).length}: no publico`);
  if(prev&&Object.keys(perfil).length<Object.keys(prev.perfil||{}).length)die('llegaron menos perfiles que los publicados: no publico');
  if(prev&&!Object.keys(estado).length)Object.assign(estado,prev.estado);
+ if(asc||ascAnt)estado.asc=asc||ascAnt;
  const sort=o=>Object.fromEntries(Object.entries(o).sort((a,b)=>a[0]<b[0]?-1:1));
  ch=await write('live',{clubs:sort(clubs),perfil:sort(perfil),estado:sort(estado)},Math.max(...Object.values(clubs).map(x=>x.at)))||ch;console.log(`clubes ${n}, perfiles ${Object.keys(perfil).length}, estado ${Object.keys(estado).join(' ')}`)}
+else if(asc&&antes){antes.estado={...antes.estado,asc};ch=await write('live',antes,V.live.at)||ch}
 fs.writeFileSync(VF,JSON.stringify(V,null,1)+'\n');console.log(ch?'LISTO: hay datos nuevos para subir':'LISTO: no había cambios');

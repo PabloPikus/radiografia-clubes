@@ -2,7 +2,7 @@
 
 # Club360
 
-App instalable (celular, tablet y computadora) con la radiografía de 506 clubes de fútbol de 20 países: Argentina, Bolivia, Brasil, Chile, Colombia, Paraguay, Perú, Uruguay, Venezuela, Inglaterra, España, Italia, Francia, Portugal, Alemania, Países Bajos, Bélgica, Grecia, México y Estados Unidos.
+App instalable (celular, tablet y computadora) con la radiografía de casi 1.800 clubes de fútbol de 20 países, desde la primera categoría hasta la tercera o más abajo: Argentina, Bolivia, Brasil, Chile, Colombia, Paraguay, Perú, Uruguay, Venezuela, Inglaterra, España, Italia, Francia, Portugal, Alemania, Países Bajos, Bélgica, Grecia, México y Estados Unidos.
 
 **Abrirla:** https://pablopikus.github.io/radiografia-clubes/ (pide un código de acceso).
 
@@ -22,12 +22,13 @@ App instalable (celular, tablet y computadora) con la radiografía de 506 clubes
 | `vendor/` | globe.gl 2.46.2 y fflate 0.8.2 |
 | `geo/`, `img/`, `fonts/`, `icons/` | Mapa, texturas de la Tierra, Barlow e íconos |
 | `tools/publicar.mjs` | Valida, comprime y cifra los datos nuevos |
+| `tools/ligas.mjs` | Trae de ESPN y Wikipedia las tablas, rachas y próximos partidos de las ligas en curso |
 
 El código de acceso y los datos sin cifrar no se guardan en este repositorio.
 
 ## Actualización
 
-Cada semana, tareas programadas de Claude investigan los clubes y guardan el resultado en la base privada de la app. Otra tarea pasa esos datos a `data/` con `tools/publicar.mjs`. La app instalada revisa `data/version.json` al abrirse y baja solo lo que cambió.
+Cada semana, tareas programadas de Claude investigan los clubes de las categorías principales y guardan el resultado en la base privada de la app. Otra tarea, todos los días, pasa esos datos a `data/` con `tools/publicar.mjs` y suma las tablas y los resultados de las ligas en curso, incluidas las del ascenso. La app instalada revisa `data/version.json` al abrirse y baja solo lo que cambió.
 
 Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node tools/armar.mjs` antes de subir: así los celulares reciben la versión nueva.
 

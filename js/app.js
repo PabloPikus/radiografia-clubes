@@ -24,9 +24,9 @@ function index(){if(IX&&IXr===S.rev)return IX;const I={c:[],p:[]};for(const c of
 function openPal(){const p=$('#pal');p.hidden=false;pushOv('pal');const q=$('#pq');q.value='';palRender();q.focus()}
 function closePal(){if($('#pal').hidden)return;hideOv.pal();dropOv('pal')}
 function palRender(){const q=norm($('#pq').value.trim()),el=$('#pres');PI=0;const cb=(c,s)=>`<button type="button" data-go="${esc(c.id)}">${badge(c,40)}<div><b>${esc(c.n)}</b><span>${s||`${esc(D_(c.dv).name)}, ${esc(C_(c.c).name)}`}</span></div></button>`;
- if(!q){const r=LS.get('rec',[]).map(id=>S.by[id]).filter(Boolean),f=[...S.favs].map(id=>S.by[id]).filter(c=>c&&!r.includes(c)).slice(0,8);const top=S.clubs.filter(c=>/1$/.test(c.dv)&&c.s26.pos===1);el.innerHTML=`${r.length?`<h4>Recientes</h4>${r.map(c=>cb(c)).join('')}`:''}${f.length?`<h4>Tus clubes</h4>${f.map(c=>cb(c)).join('')}`:''}${!r.length&&!f.length?`<h4>Los primeros de cada liga</h4>${top.map(c=>cb(c)).join('')}`:''}`;palSel();return}
+ if(!q){const r=LS.get('rec',[]).map(id=>S.by[id]).filter(Boolean),f=[...S.favs].map(id=>S.by[id]).filter(c=>c&&!r.includes(c)).slice(0,8);const top=S.clubs.filter(c=>tierOf(c)===1&&c.s26.pos===1);el.innerHTML=`${r.length?`<h4>Recientes</h4>${r.map(c=>cb(c)).join('')}`:''}${f.length?`<h4>Tus clubes</h4>${f.map(c=>cb(c)).join('')}`:''}${!r.length&&!f.length?`<h4>Los primeros de cada liga</h4>${top.map(c=>cb(c)).join('')}`:''}`;palSel();return}
  const w=q.split(/\s+/),hit=k=>w.every(x=>k.includes(x)),sc=k=>k.startsWith(q)?0:k.includes(' '+q)?1:2,I=index();
- const cs=I.c.filter(x=>hit(x.k)).sort((a,b)=>sc(a.n)-sc(b.n)||hit(b.n)-hit(a.n)||a.c.dv.slice(-1)-b.c.dv.slice(-1)||a.n.localeCompare(b.n)).slice(0,8),ps=I.p.filter(x=>hit(x.k)).sort((a,b)=>sc(a.k)-sc(b.k)).slice(0,6),pl=q.length>2?players().filter(p=>hit(p.k)).sort((a,b)=>sc(a.k)-sc(b.k)||(pAge(a)||99)-(pAge(b)||99)).slice(0,10):[];
+ const cs=I.c.filter(x=>hit(x.k)).sort((a,b)=>sc(a.n)-sc(b.n)||hit(b.n)-hit(a.n)||tierOf(a.c)-tierOf(b.c)||a.n.localeCompare(b.n)).slice(0,8),ps=I.p.filter(x=>hit(x.k)).sort((a,b)=>sc(a.k)-sc(b.k)).slice(0,6),pl=q.length>2?players().filter(p=>hit(p.k)).sort((a,b)=>sc(a.k)-sc(b.k)||(pAge(a)||99)-(pAge(b)||99)).slice(0,10):[];
  el.innerHTML=(cs.length?`<h4>Clubes</h4>${cs.map(x=>cb(x.c)).join('')}`:'')+(ps.length?`<h4>Dirigentes y entrenadores</h4>${ps.map(x=>`<button type="button" data-go="${esc(x.c.id)}"><span class="av">${esc(x.n.split(/\s+/).map(y=>y[0]).slice(0,2).join('').toUpperCase())}</span><div><b>${esc(x.n)}</b><span>${esc(x.r)}, ${esc(x.c.n)}</span></div></button>`).join('')}`:'')+(pl.length?`<h4>Jugadores</h4>${pl.map(p=>`<button type="button" data-p="${p.i}">${badge(S.by[p.c],40)}<div><b>${esc(p.n)}</b><span>${esc([p.np?'':POSN[p.pos],pAge(p)?`${pAge(p)} años`:'',S.by[p.c].n].filter(Boolean).join(', '))}</span></div></button>`).join('')}`:'')||`<div class="empty" style="margin:18px 10px"><b>Sin resultados</b>Probá con el nombre del club, la ciudad, un dirigente o un jugador.</div>`;palSel()}
 function palSel(d=0){const b=$$('#pres button');if(!b.length)return;PI=(PI+d+b.length)%b.length;b.forEach((x,i)=>x.setAttribute('aria-selected',DESK.matches&&i===PI));if(d)b[PI].scrollIntoView({block:'nearest'})}
 
@@ -46,12 +46,12 @@ function ptrInit(){const p=$('#page'),r=$('#ptr');let y0=null,d=0;p.addEventList
 
 /* ---------- escudos sin conexión: se guardan de a poco, una sola vez ---------- */
 async function warmCrests(){try{const sw=navigator.serviceWorker,cn=navigator.connection;if(!sw||!sw.controller||!('caches' in window)||!navigator.onLine||cn&&cn.saveData)return;
- const l=[...S.clubs].sort((a,b)=>(regOf(a.c)!==S.reg)-(regOf(b.c)!==S.reg)).map(c=>(EN(c).cr||[])[0]).filter(p=>p&&p.slice(0,2)!=='F:').map(p=>crURLs(p,true)[0]),key=l.length+'-'+(S.enr.cr_at||'');if(!l.length||LS.get('escudos','')===key)return;
+ const l=S.clubs.filter(c=>!DV_(c).asc||S.favs.has(c.id)).sort((a,b)=>(regOf(a.c)!==S.reg)-(regOf(b.c)!==S.reg)).map(c=>(EN(c).cr||[])[0]).filter(p=>p&&p.slice(0,2)!=='F:').map(p=>crURLs(p,true)[0]),key=l.length+'-'+(S.enr.cr_at||'');if(!l.length||LS.get('escudos','')===key)return;
  const C=await caches.open('rc-escudos'),q=[];for(const u of l)if(!await C.match(u))q.push(u);let bad=0;
  await Promise.all([0,1,2].map(async()=>{while(q.length&&bad<5){const u=q.shift();try{const r=await fetch(u,{mode:'cors',credentials:'omit'});if(!r.ok)bad++}catch(e){bad++}await new Promise(r=>setTimeout(r,80))}}));if(!bad)LS.set('escudos',key)}catch(e){}}
 
 /* ---------- datos: carga con progreso, cifrado y novedades ---------- */
-const got={};const EXPECT=PWA?2040000:2240000;
+const got={};const EXPECT=PWA?2850000:5060000;
 const GLOBE_JS=PWA?'vendor/globe.gl.min.js':'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js';
 function prog(k,n){got[k]=n;const s=Object.values(got).reduce((a,b)=>a+b,0),l=$('#loader');if(!l||l.hidden)return;for(const b of $$('#ldbar,#splash .bar i'))b.style.width=Math.min(100,Math.max(3,s/EXPECT*100))+'%';ldTxt(`Cargando: ${(s/1048576).toFixed(1).replace('.',',')} de ${(EXPECT/1048576).toFixed(1).replace('.',',')} MB`)}
 /* pantalla de entrada: el logo gira hasta que aparece la primera vista; después sigue la barra chica, si falta el globo */
@@ -74,7 +74,7 @@ async function netVersion(){const c=new AbortController(),t=setTimeout(()=>c.abo
 async function getBin(kind,ver){const u=`data/${kind}.bin?v=${encodeURIComponent(ver[kind].v)}`;let C=null;try{C=await caches.open('rc-datos');const h=await C.match(u);if(h){const b=await h.arrayBuffer();prog(kind,b.byteLength);return b}}catch(e){C=null}
  const b=await getBuf(u,kind,{cache:'no-store'});if(C){try{await C.put(u,new Response(b.slice(0)));for(const k of await C.keys())if(k.url.includes(`/${kind}.bin`)&&!k.url.endsWith(encodeURIComponent(ver[kind].v)))await C.delete(k)}catch(e){}}return b}
 function setBase(B){S.clubs=B.clubs;S.meta=B.meta;S.enr=B.enr||{c:{}};S.by={};for(const c of S.clubs)S.by[c.id]=c;CC.length=0;CC.push(...Object.keys(S.meta.countries));if(!REG.some(r=>r.k===S.reg&&CC.some(c=>regOf(c)===r.k)))S.reg='sa';$('#mapbar .rgs').hidden=new Set(CC.map(regOf)).size<2;S.rev++}
-function setLive(L){S.live={};S.perfil={};for(const [id,d] of Object.entries(L.clubs||{}))if(S.by[id]&&d&&d.data)S.live[id]=d;for(const [id,d] of Object.entries(L.perfil||{}))if(S.by[id]&&d&&d.data)S.perfil[id]=d;S.estado=L.estado||{};applyTables();S.liveAt=Math.max(0,...S.clubs.map(at));S.rev++}
+function setLive(L){S.live={};S.perfil={};for(const [id,d] of Object.entries(L.clubs||{}))if(S.by[id]&&d&&d.data)S.live[id]=d;for(const [id,d] of Object.entries(L.perfil||{}))if(S.by[id]&&d&&d.data)S.perfil[id]=d;S.estado=L.estado||{};applyTables();S.liveAt=Math.max(0,+(S.estado.asc||{}).at||0,...S.clubs.map(at));S.rev++}
 let VER=null,KEY=null;
 async function bootPWA(){let code='';const m=location.hash.match(/^#codigo[=-]([a-z0-9-]{8,})/i);if(m)code=m[1];
  VER=LS.get('ver',null);const k=LS.get('key',null);KEY=k?b64d(k):null;

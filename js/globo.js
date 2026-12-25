@@ -59,12 +59,14 @@ function fitPov(cc,k){const l=mainland(S.clubs.filter(c=>c.c===cc).map(c=>c.ll))
 const homePov=()=>{const r=REG.find(x=>x.k===S.reg)||REG[0];return {lat:r.pov[0],lng:r.pov[1],altitude:DESK.matches?r.pov[2]:fitAlt(r.pov[3],'home')}};
 /* los países de la región elegida tienen prioridad cuando dos nombres se pisan */
 const regFirst=(a,b)=>(regOf(a.cc)!==S.reg)-(regOf(b.cc)!==S.reg);
+/* más escudos que estos no entran en pantalla y frenan el giro en el celular */
+const MAXL=140;
 function setLab(l){S.lab=l;S.labK='';S.G.htmlElementsData(l)}
 function globeFor(v,instant){const G=S.G;if(!G)return;
  const show=GV.has(v.k)||DESK.matches&&v.k==='club';if(!show){S.selC=null;mapMode(false);G.pauseAnimation();return}
  const ms=instant||RM?0:1500,ctl=G.controls();G.resumeAnimation();document.body.classList.remove('mapa');mapText(v);centerTo(CEN[v.k]||.31,ms/2);
  if(v.k==='home'){S.selC=null;ctl.autoRotate=!RM&&S.reg==='sa';G.ringsData([]);S.far=homePov().altitude>1.15;setLab(CC.map(cc=>({cc,lat:labAt(cc,S.far)[0],lng:labAt(cc,S.far)[1]})).sort(regFirst));G.pointOfView(homePov(),ms)}
- else{ctl.autoRotate=false;S.selC=v.cc;const C=C_(v.cc),L=v.k==='club'?[S.by[v.id]]:S.clubs.filter(c=>v.k==='division'?c.dv===v.id:c.c===v.cc).sort((a,b)=>D_(a.dv).tier-D_(b.dv).tier||a.s26.pos-b.s26.pos);
+ else{ctl.autoRotate=false;S.selC=v.cc;const C=C_(v.cc),L=v.k==='club'?[S.by[v.id]]:S.clubs.filter(c=>v.k==='division'?c.dv===v.id:c.c===v.cc).sort((a,b)=>tierOf(a)-tierOf(b)||a.s26.pos-b.s26.pos).slice(0,MAXL);
   setLab(L.map(c=>({club:c,lat:c.ll[0],lng:c.ll[1]})));
   if(v.k==='club'){const c=S.by[v.id];G.ringsData([c]);G.pointOfView({lat:c.ll[0],lng:c.ll[1],altitude:Math.min(fitPov(v.cc,'country').altitude,1)},ms)}
   else{G.ringsData([]);G.pointOfView(fitPov(v.cc,v.k),ms)}}

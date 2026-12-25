@@ -227,6 +227,8 @@ ul.lst li::before{content:"";position:absolute;left:1px;top:.6em;width:6px;heigh
 .dtile .n small{display:block;font:500 13.5px/1.2 var(--bd);color:var(--mu)}
 .dtile .c{color:var(--mu);font-size:14.5px;grid-column:1/-1;line-height:1.35}
 .two{display:grid;gap:18px}
+.mvh{font:600 17px/1.25 var(--bd);margin:24px 0 12px;padding-top:18px;border-top:1px solid var(--ln)}
+.fil{align-self:flex-start;margin-top:12px;text-align:left}
 .mv h4{font:600 15.5px/1.2 var(--bd);color:var(--mu);margin-bottom:9px;display:flex;align-items:center;gap:7px}
 .bars{display:grid;gap:4px}
 .brow{display:grid;grid-template-columns:minmax(0,9.6em) minmax(0,1fr) 1.8em;align-items:center;gap:10px;min-height:44px;width:100%;font-size:15px}
@@ -261,6 +263,8 @@ table.tb{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
 .tb th{color:var(--mu);font-weight:600;font-size:13px}
 .tb td:nth-child(2),.tb th:nth-child(2){text-align:left}
 .tb td:first-child{font:700 17px var(--hd);color:var(--mu)}
+.tb .zr th{text-align:left!important;font:600 15px var(--hd);color:var(--ink);background:var(--pn2);padding:11px 8px 9px}
+.gz{grid-column:1/-1;font:600 20px/1.1 var(--hd);margin:14px 0 0}.gz:first-child{margin-top:0}
 .tb tr.up td:first-child{color:var(--ok)}.tb tr.dn td:first-child{color:var(--bad)}
 .tb .cl{display:flex;align-items:center;gap:9px;font-weight:600;min-height:44px}
 
