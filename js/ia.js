@@ -17,7 +17,7 @@ Reglas: "racha.ultimos" son los últimos 5 partidos oficiales, el más reciente 
 function parseJ(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('json');return JSON.parse(t.slice(a,b+1))}
 /* lo que la búsqueda nueva no encontró no borra lo que ya estaba verificado */
 function mergeLive(a,b){if(!a||typeof a!=='object')return b;const o={...b};for(const k of Object.keys(a)){const v=o[k],p=a[k];const empty=v==null||v===''||(Array.isArray(v)&&!v.length)||(k==='racha'&&(!v||typeof v!=='object'||(!arr(v.ultimos).length&&!v.detalle)));if(empty&&p!=null)o[k]=p}return o}
-const busyHTML=c=>`<div class="grp" style="margin-top:12px"><div class="li"><span class="pulse"></span><div class="x"><b>Investigando en la web</b><span class="s" id="liveProg">Suele tardar entre 30 y 90 segundos</span></div><button class="btn sm" type="button" data-act="cancel">Cancelar</button></div></div>`;
+const busyHTML=c=>`<div class="grp" style="margin-top:12px"><div class="li"><span class="pulse"></span><div class="x"><b>Investigando en la web</b><span class="s" id="liveProg">Podés seguir usando la app: te avisamos cuando esté listo</span></div><button class="btn sm" type="button" data-act="cancel">Cancelar</button></div></div>`;
 const aiErr=(e,m)=>e&&e.code==='rate_limited'?'Se alcanzó el límite de uso por ahora. Probá de nuevo en un rato.':m;
 async function refresh(c){if(!S.sample||S.busy[c.id])return;const ctrl=new AbortController();S.busy[c.id]={ctrl};delete S.err[c.id];if(S.view.id===c.id){refreshView();jumpTo('resumen')}
  try{const res=await S.sample(promptRefresh(c),{webSearch:S.canSearch,signal:ctrl.signal,onText:({text})=>{const p=$('#liveProg');if(p&&S.view.id===c.id)p.textContent=`${fmt((text||'').length)} caracteres recibidos`}});
