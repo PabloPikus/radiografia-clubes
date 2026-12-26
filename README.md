@@ -33,6 +33,8 @@ Cada semana, tareas programadas de Claude investigan los clubes de las categorí
 
 Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node tools/armar.mjs` antes de subir: así los celulares reciben la versión nueva.
 
+El perfil profesional de un dirigente se arma a pedido, con Claude y con fuentes públicas (sitio del club y prensa). Se guarda en la misma base privada y viaja cifrado como el resto de los datos.
+
 ## Créditos
 
 Planteles, mercado e historial: Wikipedia (CC BY-SA 4.0). Resultados y calendario: ESPN. Autoridades y ventanas de pases: directorio público de la FIFA. Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografías: Barlow (OFL) y, como base del nombre en el logo, Outfit (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.

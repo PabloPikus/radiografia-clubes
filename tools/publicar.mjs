@@ -42,7 +42,7 @@ let ch=false;
 let asc=null,antes=null;if(V.live){try{antes=await read('live')}catch(e){}}
 const ascAnt=(antes&&antes.estado&&antes.estado.asc)||null;
 if(A.ligas){try{const {ligas}=await import('./ligas.mjs');const r=await ligas(A.base?JSON.parse(fs.readFileSync(A.base,'utf8')):await read('base'),ascAnt||{});if(r.sirve){asc=r.asc;if(typeof A.guardar==='string')fs.writeFileSync(A.guardar,JSON.stringify({grupo:'asc',titulo:'Ligas en curso',...asc}))}console.log(r.error?`ligas: ${r.error}`:r.sirve?r.resumen:`${r.resumen}; queda lo anterior`)}catch(e){console.log('ligas: no se pudieron leer, queda lo anterior. '+e.message)}}
-if(A.base){const b=JSON.parse(fs.readFileSync(A.base,'utf8'));if(!Array.isArray(b.clubs)||b.clubs.length<200||!b.meta||!b.enr)die('la base está incompleta');ch=await write('base',b,new Date().toISOString().slice(0,10))||ch}
+if(A.base){const b=JSON.parse(fs.readFileSync(A.base,'utf8'));if(!Array.isArray(b.clubs)||b.clubs.length<200||!b.meta||!b.enr)die('la base está incompleta');ch=await write('base',b,new Date(Date.now()-3*36e5).toISOString().slice(0,10))||ch}
 if(A.clubs){const C=docs(A.clubs),P=A.perfil?docs(A.perfil):{},E=A.estado?docs(A.estado):{};
  const ok=o=>o&&typeof o==='object'&&Number.isFinite(+o.at)&&o.data&&typeof o.data==='object'&&!Array.isArray(o.data);
  const clubs={},perfil={};for(const [k,d] of Object.entries(C))if(/^[a-z]{2}-[a-z0-9]+$/.test(k)&&ok(d))clubs[k]={at:+d.at,by:String(d.by||'semanal'),data:d.data,...(Array.isArray(d.src)&&d.src.length?{src:d.src}:{})};

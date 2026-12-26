@@ -53,5 +53,5 @@ function caps(){const use=n=>{try{return window.claude&&window.claude.use?Promis
   sub('estado',ds=>{const e={};for(const d of ds){const x=d.data();if(x)e[d.id]=x}S.estado=e;applyTables()});
   sub('clubs',ds=>{for(const d of ds){const x=d.data();if(x&&x.data&&S.by[d.id]){const cur=S.live[d.id];if(!cur||cur.at<=x.at)S.live[d.id]=x}}});
   sub('perfil',ds=>{for(const d of ds){const x=d.data();if(x&&x.data&&S.by[d.id])S.perfil[d.id]=x}});priv()});
- use('sample').then(async s=>{if(!s)return;S.sample=s;try{const l=await s.limits();S.canSearch=!!(l&&l.webSearch)}catch(e){}$('#aiDot').hidden=false;aiUI()});
+ use('sample').then(async s=>{if(!s)return;S.sample=s;try{const l=await s.limits();S.canSearch=!!(l&&l.webSearch)}catch(e){}$('#aiDot').hidden=false;aiUI();if(S.view.k==='gente')refreshView();else if(S.view.k==='club')gPaint(S.by[S.view.id])});
  use('tts').then(t=>{if(!t&&!(window.claude&&window.claude.use))t=webTTS();if(!t)return;S.tts=t;try{t.onState(({state})=>{S.speaking=state==='speaking'||state==='paused';ttsUI()})}catch(e){}ttsUI()})}

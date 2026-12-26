@@ -1,13 +1,15 @@
 'use strict';
 /* Club360 · navegación y vistas: inicio, país, categoría, agenda, mi lista y datos. Las herramientas (federaciones, mercados, calculadora…) están en fed.js. */
 const ROOTS={inicio:'home',radar:'radar',jugadores:'players',agenda:'agenda',lista:'lista',datos:'datos',federaciones:'feds',mercado:'mkt',calculadora:'calc',comparar:'cmp',grupos:'grps'};
+/* la persona de cada dirección va aparte: gente:<club>:<nombre> */
 /* pestañas de la barra: entre ellas se pasa sin deslizar */
 const esTab=h=>/^(inicio|radar|jugadores|agenda|lista|datos)$/.test(h);
-const TABOF={grps:'inicio',red:'inicio',feds:'inicio',fed:'inicio',mkt:'inicio',calc:'inicio',cmp:'inicio',flow:'inicio',home:'inicio',country:'inicio',division:'inicio',club:'inicio',radar:'radar',players:'jugadores',agenda:'agenda',lista:'lista',datos:''};
+const TABOF={gente:'inicio',grps:'inicio',red:'inicio',feds:'inicio',fed:'inicio',mkt:'inicio',calc:'inicio',cmp:'inicio',flow:'inicio',home:'inicio',country:'inicio',division:'inicio',club:'inicio',radar:'radar',players:'jugadores',agenda:'agenda',lista:'lista',datos:''};
 const curHash=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1)).toLowerCase()}catch(e){}return /^codigo/.test(h)?'inicio':h||'inicio'};
 function parse(h=curHash()){if(!S.meta)return {k:'home'};
  if(ROOTS[h])return {k:ROOTS[h]};if(/^radar-[a-z]+$/.test(h))return {k:'radar',tab:h.slice(6)};if(/^lista-[a-z]+$/.test(h))return {k:'lista',tab:h.slice(6)};
  const T=h.match(/^(mercado|calculadora)-([a-z]+)$/);if(T)return {k:ROOTS[T[1]],tab:T[2]};if(h.startsWith('comparar:'))return {k:'cmp',ids:h.slice(9).split(',').filter(x=>S.by[x]).slice(0,3)};
+ if(h.startsWith('gente:')){const [,i,k]=h.split(':');if(S.by[i]&&k)return {k:'gente',id:i,slug:gSlug(k)};if(S.by[i])return {k:'club',id:i}}
  if(h.startsWith('grupo-')&&grpBy(h.slice(6)))return {k:'red',id:h.slice(6)};
  const P=h.match(/^(fed|flujo)-([a-z]{2})$/);if(P&&CC.includes(P[2].toUpperCase()))return {k:P[1]==='fed'?'fed':'flow',cc:P[2].toUpperCase()};
  const cc=h.toUpperCase();if(CC.includes(cc))return {k:'country',cc};if(S.meta.divs[h])return {k:'division',id:h,cc:S.meta.divs[h].cc};
@@ -15,23 +17,23 @@ function parse(h=curHash()){if(!S.meta)return {k:'home'};
 /* pila propia: permite saber si se va para adelante o para atrás y recuperar el desplazamiento */
 const NAV={st:[],sc:{},ua:false};
 function go(h){if(curHash()===h){$('#page').scrollTo({top:0,behavior:RM?'auto':'smooth'});return}location.hash=h}
-function goBack(){if(NAV.st.length>1){history.back();return}const v=S.view;go(v.k==='club'?S.by[v.id].dv:v.k==='division'||v.k==='flow'?v.cc.toLowerCase():v.k==='fed'?'federaciones':v.k==='red'?'grupos':'inicio')}
+function goBack(){if(NAV.st.length>1){history.back();return}const v=S.view;go(v.k==='club'?S.by[v.id].dv:v.k==='division'||v.k==='flow'?v.cc.toLowerCase():v.k==='fed'?'federaciones':v.k==='red'?'grupos':v.k==='gente'?v.id:'inicio')}
 addEventListener('popstate',e=>{NAV.ua=!!e.hasUAVisualTransition});
 addEventListener('hashchange',()=>{if(!S.meta){/* todavía no hay datos: si llegó un enlace con el código, se entra con ese */if(/^#codigo/i.test(location.hash))location.reload();return}const h=curHash(),st=NAV.st;let dir='fwd';if(st.length>1&&st[st.length-2]===h){st.pop();dir='back'}else{if(esTab(h)&&esTab(st[st.length-1]))dir='tab';st.push(h);if(st.length>60)st.shift()}
  closeAllOverlays();route(true,dir)});
 function route(anim,dir='fwd'){const v=parse(),pg=$('#page');NAV.sc[NAV.cur]=pg.scrollTop;NAV.cur=curHash();const to=dir==='back'?NAV.sc[NAV.cur]||0:0;
  const run=()=>{render(v);pg.scrollTop=to;onScroll()};
  if(anim&&document.startViewTransition&&!RM&&!NAV.ua){document.documentElement.dataset.nav=dir;try{const t=document.startViewTransition(run),cut=setTimeout(()=>{try{t.skipTransition()}catch(e){}},900);t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>{clearTimeout(cut);delete document.documentElement.dataset.nav})}catch(e){run()}}else run();NAV.ua=false}
-const WIDE=new Set(['radar','players','agenda','lista','datos','club','feds','fed','mkt','calc','cmp','grps']);
-const VIEWS={feds:()=>fedsView(),fed:v=>fedView(v.cc),mkt:v=>mercadoView(v.tab),calc:v=>calcView(v.tab),cmp:v=>cmpView(arr(v.ids)),flow:v=>flujoView(v.cc),grps:()=>gruposView(),red:v=>grupoView(v.id)};
+const WIDE=new Set(['radar','players','agenda','lista','datos','club','feds','fed','mkt','calc','cmp','grps','gente']);
+const VIEWS={feds:()=>fedsView(),fed:v=>fedView(v.cc),mkt:v=>mercadoView(v.tab),calc:v=>calcView(v.tab),cmp:v=>cmpView(arr(v.ids)),flow:v=>flujoView(v.cc),grps:()=>gruposView(),red:v=>grupoView(v.id),gente:v=>personaView(S.by[v.id],v.slug)};
 function render(v){S.view=v;const b=document.body;b.dataset.v=v.k;b.dataset.g=GV.has(v.k)?'1':'0';b.dataset.w=WIDE.has(v.k)?'wide':'';b.classList.remove('down');
  const el=$('#view');el.innerHTML=VIEWS[v.k]?VIEWS[v.k](v):v.k==='home'?homeView():v.k==='country'?countryView(v.cc):v.k==='division'?divisionView(v.id):v.k==='club'?clubView(S.by[v.id]):v.k==='radar'?radarView(v.tab):v.k==='players'?playersView():v.k==='agenda'?agendaView():v.k==='lista'?listaView(v.tab):datosView();
- if(v.k==='club')clubOpened(S.by[v.id]);if(v.k==='players')playersPaint();if(v.k==='radar')railCenter();if(v.k==='agenda'||v.k==='mkt'||v.k==='calc')railsShow();if(v.k==='datos')datosOpened();
+ if(v.k==='club')clubOpened(S.by[v.id]);if(v.k==='players')playersPaint();if(v.k==='radar')railCenter();if(/^(agenda|mkt|calc|lista)$/.test(v.k))railsShow();if(v.k==='datos')datosOpened();
  const tab=TABOF[v.k];$$('#dock a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- document.title=(v.k==='club'?S.by[v.id].n+' · ':v.k==='division'?D_(v.id).name+' · ':v.k==='country'?C_(v.cc).name+' · ':v.k==='radar'?'Radar · ':v.k==='players'?'Jugadores · ':v.k==='agenda'?'Agenda · ':v.k==='lista'?'Mi lista · ':v.k==='fed'?(FO(v.cc)||{ab:''}).ab+' · ':({feds:'Federaciones · ',mkt:'Mercados y reglas · ',calc:'Calculadora · ',cmp:'Comparar · ',flow:'Rutas · ',grps:'Grupos · ',red:'Grupos · '})[v.k]||'')+'Club360';
+ document.title=(v.k==='club'?S.by[v.id].n+' · ':v.k==='division'?D_(v.id).name+' · ':v.k==='country'?C_(v.cc).name+' · ':v.k==='radar'?'Radar · ':v.k==='players'?'Jugadores · ':v.k==='agenda'?'Agenda · ':v.k==='lista'?'Mi lista · ':v.k==='fed'?(FO(v.cc)||{ab:''}).ab+' · ':v.k==='gente'?personaDe(S.by[v.id],v.slug).n+' · ':({feds:'Federaciones · ',mkt:'Mercados y reglas · ',calc:'Calculadora · ',cmp:'Comparar · ',flow:'Rutas · ',grps:'Grupos · ',red:'Grupos · '})[v.k]||'')+'Club360';
  $('#bar').hidden=v.k==='club'&&!DESK.matches;globeFor(v);aiUI();ttsUI()}
 /* vuelve a dibujar sin mover la pantalla (llegaron datos nuevos) */
-function refreshView(){const f=document.activeElement;if(f&&f.dataset&&f.dataset.ca&&f.tagName==='INPUT'&&f.type!=='checkbox')return;if(S.view.k==='players'&&document.activeElement&&document.activeElement.id==='plq')return;const a=document.activeElement;if(a&&/^(note|ask|fq)$/.test(a.id))return;redraw()}
+function refreshView(){const f=document.activeElement;if(f&&f.dataset&&f.dataset.ca&&f.tagName==='INPUT'&&f.type!=='checkbox')return;if(S.view.k==='players'&&document.activeElement&&document.activeElement.id==='plq')return;const a=document.activeElement;if(a&&/^(note|ask|fq|gq|gtx)$/.test(a.id))return;redraw()}
 function redraw(){const pg=$('#page'),t=pg.scrollTop;render(S.view);pg.scrollTop=t;onScroll()}
 
 /* ---------- piezas ---------- */
@@ -156,7 +158,8 @@ function listaView(tab='clubes'){const T=[['clubes','Clubes',S.favs.size],['juga
  if(tab==='clubes'){const f=[...S.favs].map(id=>S.by[id]).filter(Boolean);h=f.length?`<div class="grp">${f.map(c=>{const K=curC(c),n=arr(LV(c).noticias)[0];return `<button class="li" type="button" data-go="${esc(c.id)}">${badge(c,46)}<div class="x"><b>${esc(c.n)}</b><span class="s">${K.pres?`Pte. ${esc(K.pres)}`:''}${K.pres&&K.dt?'. ':''}${K.dt?`DT ${esc(K.dt)}`:''}</span>${n&&n.titulo?`<span class="s clamp2" style="color:var(--ac2)">${esc(str(n.titulo))}</span>`:''}</div>${chev}</button>`}).join('')}</div>`:emptyB('Todavía no seguís clubes','Tocá la estrella en la ficha de un club para tenerlo siempre a mano.')}
  if(tab==='jugadores'){const P=players();const l=S.seg.map(s=>P.find(p=>p.c===s.c&&p.n===s.n)||{...s,pos:s.pos||0,nat:'',b:'',con:'',f:''});h=l.length?`<div class="grp">${l.map(p=>playerLi(p,true)).join('')}</div>`:emptyB('Todavía no seguís jugadores','Buscá un futbolista en «Jugadores» y tocá «Seguir».')}
  if(tab==='reuniones'){const l=[...S.P.meets].sort((a,b)=>(b.at||'').localeCompare(a.at||''));h=l.length?`<div class="grp">${l.map(meetLi).join('')}</div>`:emptyB('No hay reuniones','Agendalas desde la ficha de cada club.')}
- if(tab==='contactos'){const l=[...S.P.contacts].sort((a,b)=>(a.name||'').localeCompare(b.name||''));h=l.length?`<div class="grp">${l.map(contactLi).join('')}</div>`:emptyB('No hay contactos','Guardá dirigentes y colaboradores desde la ficha del club: quedan con botón para llamar o escribir por WhatsApp.')}
+ if(tab==='contactos'){const l=[...S.P.contacts].sort((a,b)=>(a.name||'').localeCompare(b.name||''));h=l.length?`<div class="grp">${l.map(contactLi).join('')}</div>`:emptyB('No hay contactos','Guardá dirigentes y colaboradores desde la ficha del club: quedan con botón para llamar o escribir por WhatsApp.');
+  const pf=perfilesG().sort((a,b)=>b.at-a.at);if(pf.length)h+=`<section class="sec"><h3>Perfiles de dirigentes</h3><div class="grp">${pf.map(p=>`<button class="li" type="button" data-go="gente:${esc(p.c)}:${esc(p.k)}"><span class="av">${inic(str(p.data.corto)||p.n)}</span><div class="x"><b>${esc(str(p.data.corto)||p.n)}</b><span class="s">${esc([str(p.data.cargo),S.by[p.c].n].filter(Boolean).join(', '))}</span></div><div class="r num">${esc(dmy(p.at))}</div>${chev}</button>`).join('')}</div></section>`}
  if(tab==='notas'){const l=[...S.P.notes].sort((a,b)=>b.t-a.t);h=l.length?`<div class="grp">${l.map(n=>noteHTML(n,true)).join('')}</div>`:emptyB('No hay notas','Escribí qué se habló y los próximos pasos en «Mis notas», dentro de cada club.')}
  return `<div class="vh"><h2>Mi lista</h2></div><div class="rail" style="margin:12px calc(-1*var(--pad)) 18px">${T.map(([k,t,n])=>`<button class="opt" type="button" data-go="lista-${k}" aria-pressed="${tab===k}">${t}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>${h}
  <p class="muted small" style="margin-top:16px">${privCol('notes')?'Todo esto es privado y se sincroniza con tu cuenta de Claude.':'Todo esto se guarda solo en este dispositivo. Desde <a href="#datos">Datos</a> podés hacer una copia de seguridad.'}</p>`}

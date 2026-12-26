@@ -591,7 +591,25 @@ body[data-v=flow] #page>.gap,body[data-v=red] #page>.gap{height:42svh}
 @media(min-width:760px){.cups{grid-template-columns:repeat(2,minmax(0,1fr))}.calc{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:start}}
 @media(min-width:1000px){body[data-v=flow] #stage,body[data-v=red] #stage{transform:translateX(-25vw)}body[data-v=flow] #page>.gap,body[data-v=red] #page>.gap{height:0}body[data-v=home] .tls a{background:rgba(14,24,36,.88)}.fl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fl .li:nth-child(2)::before{display:none}.fl .li:nth-child(even)::before{left:0}.cmp{max-width:860px}}
 /* botones de la ficha del club: los tres de abajo entran en un renglón */
-@media(max-width:559px){.acts{display:flex;flex-wrap:wrap}.acts .pri{flex:1 0 100%}.acts .btn:not(.pri){flex:1 1 auto;padding:0 9px;font-size:15px;gap:7px}}
+@media(max-width:559px){.acts{display:flex;flex-wrap:wrap}.acts .pri{flex:1 0 100%}.acts .btn:not(.pri){flex:1 1 40%;padding:0 9px;font-size:15px;gap:7px}}
 /* en el celular la barra de arriba tapa la fila «volver»: se va con la página */
 @media(max-width:999px){.crumbs{position:static}}
 @media(max-width:380px){.tls a{font-size:12.500px}.cs b{font-size:18px}.res1 b{font-size:40px}.gh,.gr{grid-template-columns:7em minmax(0,1fr);gap:9px}}
+
+/* ---------- dirigentes: buscador y perfil ---------- */
+.gin{position:relative}.gin>svg{position:absolute;left:14px;top:50%;margin-top:-10px;color:var(--mu);pointer-events:none}.gin .inp{padding-left:44px}
+.gin input::-webkit-search-cancel-button{-webkit-appearance:none}
+.av.gav{position:relative;width:78px;height:78px;padding:0 9px 7px 0;font:700 29px/1 var(--hd)}
+.gav i{position:absolute;right:-7px;bottom:-5px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sp);box-shadow:inset 0 0 0 1px var(--ln2);font-style:normal}
+.gvh h2{font-size:clamp(33px,8.8vw,52px)}
+#gf{scroll-margin-top:calc(128px + var(--st))}
+.btns+.aviso{margin:18px 0 0}
+@media(max-width:999px){.gfc{display:flex;flex-direction:column;gap:0}.gfc>div{display:contents}.gfc .sec{order:var(--o,9)}}
+.pts{display:grid;gap:10px;padding:15px 16px;border-radius:20px;background:var(--pn2)}
+.pts li{position:relative;padding-left:18px;line-height:1.42}.pts li::before{content:"";position:absolute;left:1px;top:.58em;width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.tlp{display:grid;padding:15px 16px 3px;border-radius:20px;background:var(--pn2)}
+.tlp li{position:relative;padding:0 0 15px 22px;line-height:1.35}
+.tlp li::before{content:"";position:absolute;left:1px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--ac)}
+.tlp li:not(:last-child)::after{content:"";position:absolute;left:5px;top:18px;bottom:-1px;width:1px;background:var(--ln2)}
+.tlp time{display:block;font-size:14px;color:var(--ac2);font-weight:500}.tlp b{display:block;font-weight:600}.tlp span{display:block;color:var(--mu);font-size:15px;margin-top:2px}
+.sec>p+.tlp,.sec>p+.pts{margin-top:12px}

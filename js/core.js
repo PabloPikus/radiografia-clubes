@@ -23,7 +23,7 @@ const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navi
 const S={clubs:[],by:{},meta:null,enr:{c:{}},live:{},perfil:{},estado:{},liveAt:0,rev:1,
  favs:new Set(),seg:[],auto:false,P:{notes:[],contacts:[],meets:[]},
  uid:null,db:null,sample:null,canSearch:false,tts:null,speaking:false,G:null,selC:null,hov:null,prefRef:null,
- view:{k:'home'},reg:'sa',lab:[],busy:{},err:{},brief:{},ask:{},drafts:{}};
+ view:{k:'home'},reg:'sa',lab:[],busy:{},err:{},brief:{},ask:{},drafts:{},gq:'',gAll:'',gc:''};
 const LS={get(k,d){try{const v=localStorage.getItem('rc.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
  set(k,v){try{localStorage.setItem('rc.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('rc.'+k)}catch(e){}}};
 
