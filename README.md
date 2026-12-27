@@ -22,6 +22,7 @@ App instalable (celular, tablet y computadora) con la radiografía de casi 1.800
 | `vendor/` | globe.gl 2.46.2 y fflate 0.8.2 |
 | `geo/`, `img/`, `fonts/`, `icons/` | Mapa, texturas de la Tierra, Barlow e íconos |
 | `tools/publicar.mjs` | Valida, comprime y cifra los datos nuevos |
+| `tools/fichas.mjs` | Lista de clubes para investigar (dirigentes y sponsors) y control de cada ficha antes de guardarla |
 | `tools/ligas.mjs` | Trae de ESPN y Wikipedia las tablas, rachas y próximos partidos de las ligas en curso |
 | `tools/federaciones.mjs` | Ranking FIFA, técnicos y partidos de las selecciones, y control de los presidentes de federaciones |
 
@@ -33,8 +34,8 @@ Cada semana, tareas programadas de Claude investigan los clubes de las categorí
 
 Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node tools/armar.mjs` antes de subir: así los celulares reciben la versión nueva.
 
-El perfil profesional de un dirigente se arma a pedido, con Claude y con fuentes públicas (sitio del club y prensa). Se guarda en la misma base privada y viaja cifrado como el resto de los datos.
+Los perfiles profesionales de dirigentes y los vencimientos de sponsors salen de fuentes públicas (sitio del club, prensa y Wikipedia), con el enlace a cada una. Se guardan en la misma base privada y viajan cifrados como el resto de los datos.
 
 ## Créditos
 
-Planteles, mercado e historial: Wikipedia (CC BY-SA 4.0). Resultados y calendario: ESPN. Autoridades y ventanas de pases: directorio público de la FIFA. Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografías: Barlow (OFL) y, como base del nombre en el logo, Outfit (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.
+Planteles, mercado, historial, camisetas y trayectorias de dirigentes: Wikipedia (CC BY-SA 4.0). Resultados y calendario: ESPN. Autoridades y ventanas de pases: directorio público de la FIFA. Fotos de estadios: Wikimedia Commons, con autor y licencia en cada foto. Enlaces oficiales: Wikidata (CC0). Mapa: Natural Earth. Tipografías: Barlow (OFL) y, como base del nombre en el logo, Outfit (OFL). Los escudos no están en este repositorio: la app enlaza la imagen publicada en Wikimedia Commons, Wikipedia o Flashscore. Son marcas de cada club y solo se usan para identificarlo.

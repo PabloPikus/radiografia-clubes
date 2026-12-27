@@ -1,14 +1,14 @@
 'use strict';
 /* Club360 · navegación y vistas: inicio, país, categoría, agenda, mi lista y datos. Las herramientas (federaciones, mercados, calculadora…) están en fed.js. */
-const ROOTS={inicio:'home',radar:'radar',jugadores:'players',agenda:'agenda',lista:'lista',datos:'datos',federaciones:'feds',mercado:'mkt',calculadora:'calc',comparar:'cmp',grupos:'grps'};
+const ROOTS={inicio:'home',radar:'radar',jugadores:'players',agenda:'agenda',lista:'lista',datos:'datos',federaciones:'feds',mercado:'mkt',calculadora:'calc',comparar:'cmp',grupos:'grps',sponsors:'spo'};
 /* la persona de cada dirección va aparte: gente:<club>:<nombre> */
 /* pestañas de la barra: entre ellas se pasa sin deslizar */
 const esTab=h=>/^(inicio|radar|jugadores|agenda|lista|datos)$/.test(h);
-const TABOF={gente:'inicio',grps:'inicio',red:'inicio',feds:'inicio',fed:'inicio',mkt:'inicio',calc:'inicio',cmp:'inicio',flow:'inicio',home:'inicio',country:'inicio',division:'inicio',club:'inicio',radar:'radar',players:'jugadores',agenda:'agenda',lista:'lista',datos:''};
+const TABOF={spo:'inicio',gente:'inicio',grps:'inicio',red:'inicio',feds:'inicio',fed:'inicio',mkt:'inicio',calc:'inicio',cmp:'inicio',flow:'inicio',home:'inicio',country:'inicio',division:'inicio',club:'inicio',radar:'radar',players:'jugadores',agenda:'agenda',lista:'lista',datos:''};
 const curHash=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1)).toLowerCase()}catch(e){}return /^codigo/.test(h)?'inicio':h||'inicio'};
 function parse(h=curHash()){if(!S.meta)return {k:'home'};
  if(ROOTS[h])return {k:ROOTS[h]};if(/^radar-[a-z]+$/.test(h))return {k:'radar',tab:h.slice(6)};if(/^lista-[a-z]+$/.test(h))return {k:'lista',tab:h.slice(6)};
- const T=h.match(/^(mercado|calculadora)-([a-z]+)$/);if(T)return {k:ROOTS[T[1]],tab:T[2]};if(h.startsWith('comparar:'))return {k:'cmp',ids:h.slice(9).split(',').filter(x=>S.by[x]).slice(0,3)};
+ const T=h.match(/^(mercado|calculadora|sponsors)-([a-z]+)$/);if(T)return {k:ROOTS[T[1]],tab:T[2]};if(h.startsWith('comparar:'))return {k:'cmp',ids:h.slice(9).split(',').filter(x=>S.by[x]).slice(0,3)};
  if(h.startsWith('gente:')){const [,i,k]=h.split(':');if(S.by[i]&&k)return {k:'gente',id:i,slug:gSlug(k)};if(S.by[i])return {k:'club',id:i}}
  if(h.startsWith('grupo-')&&grpBy(h.slice(6)))return {k:'red',id:h.slice(6)};
  const P=h.match(/^(fed|flujo)-([a-z]{2})$/);if(P&&CC.includes(P[2].toUpperCase()))return {k:P[1]==='fed'?'fed':'flow',cc:P[2].toUpperCase()};
@@ -24,16 +24,16 @@ addEventListener('hashchange',()=>{if(!S.meta){/* todavía no hay datos: si lleg
 function route(anim,dir='fwd'){const v=parse(),pg=$('#page');NAV.sc[NAV.cur]=pg.scrollTop;NAV.cur=curHash();const to=dir==='back'?NAV.sc[NAV.cur]||0:0;
  const run=()=>{render(v);pg.scrollTop=to;onScroll()};
  if(anim&&document.startViewTransition&&!RM&&!NAV.ua){document.documentElement.dataset.nav=dir;try{const t=document.startViewTransition(run),cut=setTimeout(()=>{try{t.skipTransition()}catch(e){}},900);t.ready.catch(()=>{});t.finished.catch(()=>{}).then(()=>{clearTimeout(cut);delete document.documentElement.dataset.nav})}catch(e){run()}}else run();NAV.ua=false}
-const WIDE=new Set(['radar','players','agenda','lista','datos','club','feds','fed','mkt','calc','cmp','grps','gente']);
-const VIEWS={feds:()=>fedsView(),fed:v=>fedView(v.cc),mkt:v=>mercadoView(v.tab),calc:v=>calcView(v.tab),cmp:v=>cmpView(arr(v.ids)),flow:v=>flujoView(v.cc),grps:()=>gruposView(),red:v=>grupoView(v.id),gente:v=>personaView(S.by[v.id],v.slug)};
+const WIDE=new Set(['radar','players','agenda','lista','datos','club','feds','fed','mkt','calc','cmp','grps','gente','spo']);
+const VIEWS={spo:v=>{SV.q='';return sponsorsView(v.tab)},feds:()=>fedsView(),fed:v=>fedView(v.cc),mkt:v=>mercadoView(v.tab),calc:v=>calcView(v.tab),cmp:v=>cmpView(arr(v.ids)),flow:v=>flujoView(v.cc),grps:()=>gruposView(),red:v=>grupoView(v.id),gente:v=>personaView(S.by[v.id],v.slug)};
 function render(v){S.view=v;const b=document.body;b.dataset.v=v.k;b.dataset.g=GV.has(v.k)?'1':'0';b.dataset.w=WIDE.has(v.k)?'wide':'';b.classList.remove('down');
  const el=$('#view');el.innerHTML=VIEWS[v.k]?VIEWS[v.k](v):v.k==='home'?homeView():v.k==='country'?countryView(v.cc):v.k==='division'?divisionView(v.id):v.k==='club'?clubView(S.by[v.id]):v.k==='radar'?radarView(v.tab):v.k==='players'?playersView():v.k==='agenda'?agendaView():v.k==='lista'?listaView(v.tab):datosView();
- if(v.k==='club')clubOpened(S.by[v.id]);if(v.k==='players')playersPaint();if(v.k==='radar')railCenter();if(/^(agenda|mkt|calc|lista)$/.test(v.k))railsShow();if(v.k==='datos')datosOpened();
+ if(v.k==='club')clubOpened(S.by[v.id]);if(v.k==='players')playersPaint();if(v.k==='radar')railCenter();if(/^(agenda|mkt|calc|lista|spo)$/.test(v.k))railsShow();if(v.k==='datos')datosOpened();
  const tab=TABOF[v.k];$$('#dock a').forEach(a=>{if(a.dataset.tab===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- document.title=(v.k==='club'?S.by[v.id].n+' · ':v.k==='division'?D_(v.id).name+' · ':v.k==='country'?C_(v.cc).name+' · ':v.k==='radar'?'Radar · ':v.k==='players'?'Jugadores · ':v.k==='agenda'?'Agenda · ':v.k==='lista'?'Mi lista · ':v.k==='fed'?(FO(v.cc)||{ab:''}).ab+' · ':v.k==='gente'?personaDe(S.by[v.id],v.slug).n+' · ':({feds:'Federaciones · ',mkt:'Mercados y reglas · ',calc:'Calculadora · ',cmp:'Comparar · ',flow:'Rutas · ',grps:'Grupos · ',red:'Grupos · '})[v.k]||'')+'Club360';
+ document.title=(v.k==='club'?S.by[v.id].n+' · ':v.k==='division'?D_(v.id).name+' · ':v.k==='country'?C_(v.cc).name+' · ':v.k==='radar'?'Radar · ':v.k==='players'?'Jugadores · ':v.k==='agenda'?'Agenda · ':v.k==='lista'?'Mi lista · ':v.k==='fed'?(FO(v.cc)||{ab:''}).ab+' · ':v.k==='gente'?personaDe(S.by[v.id],v.slug).n+' · ':({feds:'Federaciones · ',mkt:'Mercados y reglas · ',calc:'Calculadora · ',cmp:'Comparar · ',flow:'Rutas · ',grps:'Grupos · ',red:'Grupos · ',spo:'Sponsors · '})[v.k]||'')+'Club360';
  $('#bar').hidden=v.k==='club'&&!DESK.matches;globeFor(v);aiUI();ttsUI()}
 /* vuelve a dibujar sin mover la pantalla (llegaron datos nuevos) */
-function refreshView(){const f=document.activeElement;if(f&&f.dataset&&f.dataset.ca&&f.tagName==='INPUT'&&f.type!=='checkbox')return;if(S.view.k==='players'&&document.activeElement&&document.activeElement.id==='plq')return;const a=document.activeElement;if(a&&/^(note|ask|fq|gq|gtx)$/.test(a.id))return;redraw()}
+function refreshView(){const f=document.activeElement;if(f&&f.dataset&&f.dataset.ca&&f.tagName==='INPUT'&&f.type!=='checkbox')return;if(S.view.k==='players'&&document.activeElement&&document.activeElement.id==='plq')return;const a=document.activeElement;if(a&&/^(note|ask|fq|gq|gtx|spq)$/.test(a.id))return;redraw()}
 function redraw(){const pg=$('#page'),t=pg.scrollTop;render(S.view);pg.scrollTop=t;onScroll()}
 
 /* ---------- piezas ---------- */
@@ -50,7 +50,7 @@ const countryTiles=()=>CC.filter(cc=>regOf(cc)===S.reg).map(cc=>{const C=C_(cc),
 const regSeg=()=>{const l=REG.filter(r=>CC.some(c=>regOf(c)===r.k));return l.length<2?'':`<div class="seg regs" role="group" aria-label="Región">${l.map(r=>`<button type="button" data-reg="${r.k}" aria-pressed="${r.k===S.reg}">${esc(r.t)}</button>`).join('')}</div>`};
 function homeView(){const R=radar(),n=S.clubs.length;const dl=R.needs.filter(x=>x.k.includes('del')).length,nw=R.dts.filter(x=>x.k==='new').length,vc=R.dts.filter(x=>x.k==='vac'||x.k==='int').length;
  const en=R.ends.filter(x=>x.con&&conDays(x.con)<=200).length,kd=R.kids.length;const chg=LS.get('chg',[]).filter(x=>S.by[x.id]).slice(0,5);const fav=[...S.favs].map(id=>S.by[id]).filter(Boolean);
- const hot=[['radar-puestos','target',R.needs.length,`pedidos de refuerzos publicados, ${dl} de delanteros`],['radar-tecnicos','coach',nw,`entrenadores nuevos y ${vc} cargos vacantes o interinos`],['radar-contratos','clock',en,'contratos que vencen en los próximos meses'],['radar-juveniles','kid',kd,'juveniles en selecciones nacionales'],['radar-elecciones','vote',R.votes.filter(x=>x.k.slice(0,7)<=sumD(todayISO(),366).slice(0,7)).length,'clubes votan en los próximos 12 meses'],['grupos','red',GRPS().length,'dueños con varios clubes: un contacto abre varias puertas'],['radar-inhibidos','alert',R.bans.length,'clubes en la lista de inhibidos de la FIFA']].filter(x=>x[2]);
+ const hot=[['radar-puestos','target',R.needs.length,`pedidos de refuerzos publicados, ${dl} de delanteros`],['radar-tecnicos','coach',nw,`entrenadores nuevos y ${vc} cargos vacantes o interinos`],['radar-contratos','clock',en,'contratos de jugadores que vencen en los próximos meses'],['sponsors','camiseta',spoAll().ven.filter(x=>x.dias>=0&&x.dias<=365&&!x.x).length,`contratos de sponsors terminan en 12 meses y hay ${spoAll().lib.length} lugares libres`],['radar-juveniles','kid',kd,'juveniles en selecciones nacionales'],['radar-elecciones','vote',R.votes.filter(x=>x.k.slice(0,7)<=sumD(todayISO(),366).slice(0,7)).length,'clubes votan en los próximos 12 meses'],['grupos','red',GRPS().length,'dueños con varios clubes: un contacto abre varias puertas'],['radar-inhibidos','alert',R.bans.length,'clubes en la lista de inhibidos de la FIFA']].filter(x=>x[2]);
  const mt=S.P.meets.filter(m=>(m.at||'').slice(0,10)>=todayISO()).sort((a,b)=>a.at.localeCompare(b.at))[0];
  return `<div id="home"><div class="grab" aria-hidden="true"></div><h1 style="padding-top:26px">¿Qué club tenés que conocer hoy?</h1>
  <button class="hfind" type="button" data-find>${ico('search',21,2)}<span>Buscar club, dirigente o jugador</span></button>
@@ -188,4 +188,4 @@ async function datosOpened(){const t=$('#autoT');if(t)t.onchange=()=>{S.auto=t.c
 function backup(){const d={app:'radiografia-clubes',v:1,fecha:new Date().toISOString(),favs:[...S.favs],seg:S.seg,...S.P};saveFile(`club360-copia-${todayISO()}.json`,JSON.stringify(d,null,1),'application/json')}
 async function restore(file){try{const d=JSON.parse(await file.text());if(d.app!=='radiografia-clubes')throw 0;arr(d.favs).filter(id=>S.by[id]).forEach(id=>S.favs.add(id));
   arr(d.seg).forEach(s=>{if(s&&s.c&&s.n&&!S.seg.some(x=>x.c===s.c&&x.n===s.n))S.seg.push({c:s.c,n:str(s.n),pos:+s.pos||0})});
-  for(const k of ['notes','contacts','meets']){const have=new Set(S.P[k].map(x=>x.id));for(const x of arr(d[k]))if(x&&x.id&&!have.has(x.id))S.P[k].push(x);LS.set(k,S.P[k])}savePrefs();refreshView();toast('Copia recuperada.')}catch(e){toast('Ese archivo no es una copia de esta app.')}}
+  for(const k of ['notes','contacts','meets','props']){const have=new Set(S.P[k].map(x=>x.id));for(const x of arr(d[k]))if(x&&x.id&&!have.has(x.id))S.P[k].push(x);LS.set(k,S.P[k])}savePrefs();refreshView();toast('Copia recuperada.')}catch(e){toast('Ese archivo no es una copia de esta app.')}}

@@ -230,7 +230,7 @@ function paisRail(cc){const f=F_(cc);if(!f)return '';const j=f.jefes[0],n=rutas(
 
 /* ---------- inicio ---------- */
 function toolsH(){if(!FD())return '';const L=CC.map(mkSt).filter(Boolean),op=L.filter(s=>s.k==='open').length,nx=L.filter(s=>s.k==='next').map(s=>s.d).sort((a,b)=>a-b)[0];
- const T=[['federaciones','fed','Federaciones'],['mercado','swap','Mercados',op?`<em class="on" title="Abiertos hoy">${op}</em>`:nx<61?`<em title="Días para que abra el próximo">${nx} d</em>`:''],['calculadora','calc','Calculadora'],['comparar','vs','Comparar']];
+ const T=[['sponsors','camiseta','Sponsors'],['federaciones','fed','Federaciones'],['mercado','swap','Mercados',op?`<em class="on" title="Abiertos hoy">${op}</em>`:nx<61?`<em title="Días para que abra el próximo">${nx} d</em>`:''],['calculadora','calc','Calculadora'],['comparar','vs','Comparar'],['grupos','red','Grupos']];
  return `<nav class="tls" aria-label="Herramientas">${T.map(([h,i,t,x])=>`<a href="#${h}">${ico(i,26)}${x||''}<span>${t}</span></a>`).join('')}</nav>`}
 /* autoridades en el buscador */
 const fedIdx=()=>{const o=[];if(!FD())return o;for(const cc of CC){const f=F_(cc);if(!f)continue;const seen=new Set();for(const p of f.p){const j=f.jefes.find(x=>x.n===p.n);seen.add(p.n);o.push({f:cc,n:p.n,r:`${j?j.t:p.r==='H'?'Entrenador de la mayor':p.r==='W'?'Selección femenina':ROLF[p.r]}, ${f.ab}`,k:norm(p.n+' '+f.ab)})}for(const l of arr(f.liga))for(const [n,c] of arr(l.p))if(!seen.has(n)){seen.add(n);o.push({f:cc,n,r:`${l.n}. ${c}`,k:norm(n+' '+l.n)})}}

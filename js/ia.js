@@ -47,11 +47,12 @@ function caps(){const use=n=>{try{return window.claude&&window.claude.use?Promis
  const later=()=>{S.rev++;S.liveAt=Math.max(S.liveAt,...S.clubs.map(at));clearTimeout(rt);rt=setTimeout(()=>{trackChanges();refreshView()},250)};
  const priv=()=>{if(!S.db||!S.uid||S.prefRef)return;const d=prefDoc();if(!d)return;S.prefRef=d;
   d.onSnapshot(s=>{if(!s.exists)return;const p=s.data()||{};if(Array.isArray(p.favs))S.favs=new Set(p.favs.filter(id=>S.by[id]));if(Array.isArray(p.seg))S.seg=p.seg.filter(x=>x&&x.c&&x.n);S.auto=!!p.auto;LS.set('prefs',{favs:[...S.favs],seg:S.seg,auto:S.auto});if(/home|lista|division/.test(S.view.k))refreshView()},()=>{});
-  for(const k of ['notes','contacts','meets']){const col=privCol(k);if(!col)continue;try{col.onSnapshot(s=>{S.P[k]=s.docs.map(d=>({id:d.id,...d.data()}));paintMio()},()=>{})}catch(e){}}};
+  for(const k of ['notes','contacts','meets','props']){const col=privCol(k);if(!col)continue;try{col.onSnapshot(s=>{S.P[k]=s.docs.map(d=>({id:d.id,...d.data()}));paintMio()},()=>{})}catch(e){}}};
  use('user').then(async u=>{if(!u)return;try{S.uid=await u.id()}catch(e){}priv()});
  use('db').then(db=>{if(!db)return;S.db=db;const sub=(col,f)=>{try{db.collection(col).onSnapshot(s=>{f(s.docs);later()},()=>{})}catch(e){}};
   sub('estado',ds=>{const e={};for(const d of ds){const x=d.data();if(x)e[d.id]=x}S.estado=e;applyTables()});
   sub('clubs',ds=>{for(const d of ds){const x=d.data();if(x&&x.data&&S.by[d.id]){const cur=S.live[d.id];if(!cur||cur.at<=x.at)S.live[d.id]=x}}});
-  sub('perfil',ds=>{for(const d of ds){const x=d.data();if(x&&x.data&&S.by[d.id])S.perfil[d.id]=x}});priv()});
+  sub('perfil',ds=>{for(const d of ds){const x=d.data();if(x&&x.data&&S.by[d.id])S.perfil[d.id]=x}});
+  sub('sponsors',ds=>{const o={};for(const d of ds){const x=d.data();if(x&&x.data&&S.by[d.id])o[d.id]=x}S.spo=o});priv();const v=S.view;if(v.k==='club'||v.k==='gente')traerG(S.by[v.id])});
  use('sample').then(async s=>{if(!s)return;S.sample=s;try{const l=await s.limits();S.canSearch=!!(l&&l.webSearch)}catch(e){}$('#aiDot').hidden=false;aiUI();if(S.view.k==='gente')refreshView();else if(S.view.k==='club')gPaint(S.by[S.view.id])});
  use('tts').then(t=>{if(!t&&!(window.claude&&window.claude.use))t=webTTS();if(!t)return;S.tts=t;try{t.onState(({state})=>{S.speaking=state==='speaking'||state==='paused';ttsUI()})}catch(e){}ttsUI()})}
