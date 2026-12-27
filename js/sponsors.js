@@ -126,7 +126,7 @@ function propForm(c,x,p){const Q=spQuien(c),o=p?{...p}:{brand:'',to:Q[0]?nomPila
  $('#prS').onclick=()=>shareText(`Propuesta para ${c.n}`,T.value);$('#prC').onclick=()=>copyText(T.value,'Texto');
  const D=$('#prD');if(D)D.onclick=()=>{closeSheet();delP('props',p.id);const {id:_,...r}=p;toast('Propuesta borrada.',['Deshacer',()=>addP('props',r)])};
  $('#prF').onsubmit=async e=>{e.preventDefault();const d={club:c.id,z:x?x.z:p.z,now:x?x.n:p.now||'',h:x?x.h||'':p.h||'',brand:B.value.trim(),to:o.to||'',para:o.para||'club',text:T.value.slice(0,6000),st:$('#prE').value,next:$('#prN').value,note:$('#prO').value.trim(),t:p?p.t:Date.now()};closeSheet();if(p)await putP('props',p.id,d);else await addP('props',d);buzz(12);if(S.view.k==='spo')spPaint();toast(p?'Propuesta actualizada.':'Propuesta guardada.',d.next?['Pasar al calendario',()=>calSheet({t:`${d.brand||'Propuesta'} para ${c.n}`,d:d.next,w:d.note})]:['Ver mis propuestas',()=>goFrom('sponsors-propuestas')])}}
-/* nombre para el saludo: «Juan Román Riquelme» → «Juan Román» no sirve siempre; va el nombre de pila solo */
+/* nombre para el saludo: el primer nombre solo no sirve siempre; va el nombre de pila solo */
 const nomPila=x=>String((x.p&&str(x.p.data.corto))||x.n).replace(/[«"“].*?[»"”]/g,' ').trim().split(/\s+/)[0]||'';
 
 /* ---------- camiseta: silueta genérica con los colores del club y las marcas escritas ---------- */
