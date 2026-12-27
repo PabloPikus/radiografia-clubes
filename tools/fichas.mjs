@@ -46,6 +46,8 @@ const FORMA=`FORMA DE CADA FICHA (un archivo JSON por club, en la carpeta de tra
    "comercial":{"nombre":string,"cargo":string,"fuente":{…}}|null,
    "noticias":[{"fecha":"DD/MM/AAAA","titulo":string,"url":"https://…"}],"dudas":[string]}}
 - Listas de hasta 6 elementos (12 en fuentes y camiseta), frases cortas, español rioplatense. Lo que no encuentres va en null o []: no completes con suposiciones.
+- Si de una persona dice TRAYECTORIA YA CARGADA, dejá "recorrido" y "profesion" vacíos: la app los completa con eso y con su fuente. Escribilos solo si encontraste algo nuevo, y en ese caso enteros.
+- Si de un club no sale nada, escribí el archivo igual, con "personas" y las listas de "sponsors" vacías: así cuenta como investigado.
 - "hasta" solo si una fuente dice cuándo termina o cuánto dura el contrato, y esa fuente va en el mismo renglón. "calculado": true cuando sale de sumar la duración a la firma. Fin de temporada: diciembre en Sudamérica, junio en Europa. "reemplazo": la marca que ya firmó para después.
 - "valor": el monto tal como lo publica la fuente, con moneda y período.
 - Rubros: ${RUBROS.join(' · ')}.`;
@@ -67,13 +69,15 @@ async function lista(){let code='';if(A.config&&A.config!==true){const m=fs.read
   const com=arr(l.comision).map(x=>x&&`${str(x.nombre)} (${str(x.cargo)})`).filter(Boolean).slice(0,10);if(com.length)o.push(`Autoridades: ${com.join('; ')}`);if(c.owner||c.legal)o.push(`Propiedad: ${[c.legal,c.owner].filter(Boolean).join('. ')}`);
   const pf=Object.values(est).filter(x=>x&&x.tipo==='gente'&&x.c===c.id&&Date.now()-x.at<60*DIA).map(x=>`${x.n} (${new Date(x.at).toISOString().slice(0,10)})`);if(pf.length)o.push(`YA TIENEN PERFIL, no los rehagas: ${pf.join('; ')}`);
   if(G[c.id])o.push(`Ficha anterior del ${new Date(+G[c.id].data.at).toISOString().slice(0,10)}: ${arr((G[c.id].data.data||{}).personas).map(x=>`${x.n}, ${str((x.data||{}).cargo)}`).join('; ')}. Revisá qué cambió.`);
+  /* la trayectoria que ya está en la base: la app la suma sola a la ficha, así que no hace falta volver a buscarla */
+  for(const x of arr((M.bio||{})[c.id])){const d=x.data||{};o.push(`TRAYECTORIA YA CARGADA de ${x.n} (${str(d.cargo)}${d.desde?`, desde ${str(d.desde)}`:''}): ${str(d.resumen)}${arr(d.dudas).length?` DUDA: ${arr(d.dudas).join(' ')}`:''} [${arr(d.fuentes).map(y=>str(y.titulo)).join('; ')}]`)}
   const prev=(S[c.id]||{data:{}}).data.data;if(prev)o.push(`Sponsors de la ficha anterior: ${[prev.k?`indumentaria ${r(prev.k)}`:'',...arr(prev.z).map(x=>`${ZN[x.z]} ${r(x)}`)].filter(Boolean).join(' · ')}`);
   o.push(`Camiseta según la base (${b.t||'sin temporada'}): ${[b.k?`indumentaria ${r(b.k)}${u(b.k)}`:'indumentaria sin datos',...arr(b.z).map(x=>`${ZN[x.z]} ${r(x)}`),...arr(b.l).map(x=>`${ZN[x.z]} LIBRE: ${x.o}`)].join(' · ')}`,`Escribí: ${path.join(car,c.id+'.json')}\n`);console.log(o.join('\n'))}}
 
 /* ---------- 2. control de las fichas ---------- */
 const sinDC=s=>str(s).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g,'').replace(/\+?\d(?:[\s().-]?\d){9,}/g,'').replace(/\s{2,}/g,' ').trim(),T=(s,n)=>{s=sinDC(s);return s.length>n?s.slice(0,s.lastIndexOf(' ',n)).replace(/[,;:]$/,'')+'…':s},web=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u.trim())?u.trim():'';
 /* vida privada, patrimonio y causas: esos renglones no se guardan */
-const PRIV=/\b(espos[oa]|marido|novi[oa]|pareja|hij[oa]s? (de|menor|mayor)|sus hij[oa]s|padre de|madre de|casad[oa]|divorci|domicilio|vive en|patrimonio personal|fortuna|imputad[oa]|procesad[oa]|condenad[oa]|denunciad[oa]|allanad|causa (judicial|penal)|enfermedad|religi[oó]n|cat[oó]lic[oa] practicante|partido pol[ií]tico al que)\b/i;
+const PRIV=/\b(espos[oa]|marido|novi[oa]|pareja|hij[oa]s? (de|menor|mayor)|sus hij[oa]s|padre de|madre de|casad[oa]|divorci|domicilio|vive en|patrimonio personal|fortuna|imputad[oa]|procesad[oa]|condenad[oa]|denunciad[oa]|detenid[oa]|prisi[oó]n|allanad|soborno|lavado de|estafa|fraude|corrupci[oó]n|delito|querella|causa (judicial|penal)|enfermedad|religi[oó]n|cat[oó]lic[oa] practicante|partido pol[ií]tico al que)\b/i;
 const FE=s=>/^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(s))?str(s):'',PR=h=>({4:'a',7:'m',10:'d'})[h.length];
 const DMA=s=>{s=str(s);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.split('-').reverse().join('/'):/^\d{2}\/\d{2}\/\d{4}$/.test(s)?s:''};
 const ZID=z=>{z=norm(z);return /secund|segund|terc|clavicul|pecho sup|hombro/.test(z)?'f2':/frente|pecho|principal/.test(z)?'f':/lateral|costado/.test(z)?'l':/manga/.test(z)?'m':/espalda/.test(z)?'e':/short|pantalon/.test(z)?'s':/media/.test(z)?'d':'x'};
@@ -93,8 +97,10 @@ function revisar(){const car=path.resolve(String(A.revisar)),out=path.join(car,'
  for(const f of fs.readdirSync(car).filter(x=>/^[a-z]{2}-[a-z0-9]+\.json$/.test(x)&&(!solo||solo.has(x.slice(0,-5)))).sort()){const id=f.slice(0,-5),av=[];let j;try{j=JSON.parse(fs.readFileSync(path.join(car,f),'utf8'))}catch(e){console.log(`${id}: JSON inválido (${e.message}). Corregilo.`);continue}if(j.id!==id){console.log(`${id}: el campo "id" no coincide. Corregilo.`);continue}
   const F=ficha(j,av),at=Date.now(),put=(col,d,o)=>{const p=path.join(out,`${col}_${id}.json`);fs.writeFileSync(p,JSON.stringify({id,at,by:'investigacion',data:d}));man.push({op:'set',path:`${col}/${id}`,file_path:p,...(o[id]&&o[id].version?{ifVersion:o[id].version}:{})})};
   /* las personas de la ficha anterior que no se tocaron se conservan */
-  if(F.personas.length){const ks=new Set(F.personas.map(p=>p.k)),old=arr(((G[id]||{data:{}}).data.data||{}).personas).filter(p=>p&&p.k&&!ks.has(p.k));put('gente',{personas:[...F.personas,...old].slice(0,8)},G);np+=F.personas.length}
-  if(F.sponsors&&(F.sponsors.k||F.sponsors.z.length||F.sponsors.l.length)){put('sponsors',F.sponsors,S);nh+=[F.sponsors.k,...F.sponsors.z].filter(x=>x&&x.h).length}n++;
-  console.log(`${id}: ${F.personas.length} personas, ${F.sponsors?F.sponsors.z.length+(F.sponsors.k?1:0):0} contratos${av.length?`\n   - ${[...new Set(av)].join('\n   - ')}`:''}`)}
+  /* si no salió nada, la ficha se guarda igual, vacía: así el club cuenta como investigado y no vuelve a salir en la próxima corrida */
+  if(Array.isArray(j.personas)){const ks=new Set(F.personas.map(p=>p.k)),old=arr(((G[id]||{data:{}}).data.data||{}).personas).filter(p=>p&&p.k&&!ks.has(p.k));put('gente',{personas:[...F.personas,...old].slice(0,8)},G);np+=F.personas.length}
+  if(F.sponsors){const o=(S[id]||{data:{}}).data.data,va=x=>!(x&&(x.k||arr(x.z).length||arr(x.l).length));if(va(F.sponsors)&&!va(o)){F.sponsors={...o,z:arr(o.z),l:arr(o.l)};av.push('la camiseta vino vacía: queda la de la ficha anterior')}
+   put('sponsors',F.sponsors,S);nh+=[F.sponsors.k,...F.sponsors.z].filter(x=>x&&x.h).length}n++;
+  console.log(`${id}: ${F.personas.length} personas${Array.isArray(j.personas)?'':' (falta el campo «personas»)'}${F.sponsors?'':' (falta el campo «sponsors»)'}, ${F.sponsors?F.sponsors.z.length+(F.sponsors.k?1:0):0} contratos${av.length?`\n   - ${[...new Set(av)].join('\n   - ')}`:''}`)}
  fs.writeFileSync(path.join(out,'manifiesto.json'),JSON.stringify(man));console.log(`LISTO: ${n} clubes, ${np} personas, ${nh} vencimientos con fuente. Archivos para la base: ${path.join(out,'manifiesto.json')}`)}
 if(A.revisar)revisar();else if(A.lista)await lista();else die('usá --lista o --revisar (ver la cabecera del archivo)');

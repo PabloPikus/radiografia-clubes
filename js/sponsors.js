@@ -34,6 +34,7 @@ function spoDe(c){if(_SPr!==S.rev){_SP={};_SA=null;_SPr=S.rev}if(c.id in _SP)ret
  if(F){/* la ficha investigada manda; de la base quedan las zonas que no trae y las fechas comprobadas de la misma marca */
   const nz=ls(F.z),zs=new Set(nz.map(x=>x.z)),mas=(x,y)=>{if(!x.h&&y&&y.h&&mIgual(x.n,y.n))Object.assign(x,{h:y.h,p:y.p,iso:y.iso,dias:y.dias,x:x.x||y.x,u:y.u});return x};for(const x of nz)mas(x,z.find(y=>mIgual(y.n,x.n)&&(y.z===x.z||y.z==='x')));
   z=[...nz,...z.filter(x=>!zs.has(x.z)&&!nz.some(y=>mIgual(y.n,x.n)))];if(F.k&&str(F.k.n))k=mas(it(F.k,'k'),k);const fl=lb(F.l);l=zs.has('f')||fl.length?fl:l}
+ if(!k&&!z.length&&!l.length&&!(F&&F.com&&str(F.com.n)))return _SP[c.id]=null;/* se investigó y no hay nada publicado */
  z.sort((a,b)=>ZO_.indexOf(a.z)-ZO_.indexOf(b.z));const o={c,t:str(F&&F.t)||str(b&&b.t),k,z,l,com:F&&F.com&&str(F.com.n)?{n:str(F.com.n),r:str(F.com.r),u:F.com.u}:null,nw:F?arr(F.nw).filter(x=>x&&str(x.t)&&httpsOnly(x.u)):[],q:F?arr(F.q).map(str).filter(Boolean):[],at:F?+S.spo[c.id].at:0};
  o.all=[...l,...(k?[k]:[]),...z];o.all.forEach((x,i)=>{x.i=i});return _SP[c.id]=o}
 /* todos los clubes a la vez: contratos con fecha, espacios libres, en riesgo por ley y marcas */
