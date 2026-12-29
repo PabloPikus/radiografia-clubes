@@ -38,7 +38,7 @@ const todayISO=()=>isoOf(new Date());
 const todayStr=()=>{const d=new Date();return `${d.getDate()} de ${MESL[d.getMonth()]} de ${d.getFullYear()}`};
 const dparts=iso=>{const [y,m,d]=iso.split('-').map(Number);return {d:d||'',m:MES[(m||1)-1],y,ml:MESL[(m||1)-1]}};
 const dmy=t=>{const d=new Date(t);return isNaN(d)?'':`${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}`};
-const isoToDmy=s=>{const p=String(s||'').split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:String(s||'')};
+const isoToDmy=s=>{const p=String(s||'').split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:p.length===2&&p[0].length===4&&+p[1]>0&&+p[1]<13?`${p[1]}/${p[0]}`:String(s||'')};
 /* "DD/MM/AAAA" → "AAAA-MM-DD"; si no es una fecha, '' */
 const dmyToIso=s=>{const m=String(s||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?`${m[3]}-${pad2(m[2])}-${pad2(m[1])}`:''};
 const daysTo=iso=>{const [y,m,d]=iso.split('-').map(Number);const a=new Date();a.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d||1)-a)/864e5)};
