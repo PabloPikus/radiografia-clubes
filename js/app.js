@@ -41,7 +41,7 @@ function dockInit(){const d=$('#dock'),p=$('#page');let y=null,v=0,t=0,mv=false,
  d.addEventListener('touchend',()=>{y=null;if(!mv||RM)return;let l=performance.now();const s=n=>{const k=Math.min(40,Math.max(1,n-l));l=n;p.scrollTop+=v*k;v*=Math.pow(.996,k);if(Math.abs(v)>.02)raf=requestAnimationFrame(s)};raf=requestAnimationFrame(s)},{passive:true});
  d.addEventListener('click',e=>{if(mv){mv=false;e.preventDefault();e.stopPropagation()}},true)}
 function ptrInit(){const p=$('#page'),r=$('#ptr');let y0=null,d=0;p.addEventListener('touchstart',e=>{y0=p.scrollTop<=0&&document.body.dataset.g==='0'&&S.view.k!=='club'?e.touches[0].clientY:null;d=0},{passive:true});
- p.addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d>0&&p.scrollTop<=0){r.style.transition='none';r.style.transform=`translateY(${Math.min(d*.5,96)-70}px) rotate(${d*1.6}deg)`}},{passive:true});
+ p.addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d>0&&p.scrollTop<=0){r.style.transition='none';const v=Math.min(d*.5,96);r.style.transform=`translateY(calc(${v-70}px - var(--st)*${(1-v/96).toFixed(3)})) rotate(${d*1.6}deg)`}},{passive:true});
  p.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;r.style.transition='transform .25s';if(d>150){buzz();r.style.transform='translateY(18px)';r.classList.add('go');await sync(true);r.classList.remove('go')}r.style.transform='';})}
 
 /* ---------- escudos sin conexión: se guardan de a poco, una sola vez ---------- */

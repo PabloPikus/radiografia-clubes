@@ -20,6 +20,7 @@ const MODE=(document.querySelector('meta[name=rc-modo]')||{}).content||'claude';
 const PWA=MODE==='pwa';
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+if(IOS&&STANDALONE)document.documentElement.classList.add('inst');
 const S={clubs:[],by:{},meta:null,enr:{c:{}},live:{},perfil:{},estado:{},spo:{},gente:{},liveAt:0,rev:1,
  favs:new Set(),seg:[],auto:false,salto:'',P:{notes:[],contacts:[],meets:[],props:[]},
  uid:null,db:null,sample:null,canSearch:false,tts:null,speaking:false,G:null,selC:null,hov:null,prefRef:null,

@@ -17,6 +17,8 @@
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{height:100%;background:var(--sp);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* iOS 26: la app instalada cree que la pantalla mide lo que mide sin la barra de la hora, y abajo queda una franja negra. Con el documento del alto real, lo fijo llega hasta el borde */
+@media(display-mode:standalone){html{min-height:min(100lvh,calc(100% + var(--st)))}}html.inst{min-height:min(100lvh,calc(100% + var(--st)))}
 body{margin:0;height:100%;background:var(--sp);color:var(--ink);font:16px/1.5 var(--bd);overflow:hidden;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit;touch-action:manipulation}
@@ -42,14 +44,15 @@ svg{flex:none;display:block}
 .gl{pointer-events:none}.gl button{pointer-events:none;display:flex;transition:opacity .22s,transform .22s}
 .gl .off{opacity:0;transform:scale(.7)}
 .glab{flex-direction:column;align-items:center;padding:3px 5px;color:#fff;font:600 14px/1 var(--bd);letter-spacing:.01em;white-space:nowrap;text-shadow:0 0 4px #02060c,0 0 9px #02060c,0 1px 2px #000}
-.gcr{position:relative;padding:2px;filter:drop-shadow(0 1px 4px rgba(0,0,0,.75))}
-.gcr::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--k);border:1.500px solid rgba(255,255,255,.85);opacity:0}
-.gl .gcr.off{opacity:1;transform:none;filter:none}.gcr.off>*{opacity:0}.gcr.off::after{opacity:1}
+/* escudos: la sombra es un disco oscuro y no un filtro, que con doscientos escudos frena el celular */
+.glc{will-change:transform}.gcr{position:relative}.gl .gcr{transition:opacity .22s,transform .2s linear}
+.gcr::before{content:"";position:absolute;inset:-3px;border-radius:50%;background:radial-gradient(closest-side,rgba(2,6,12,.62) 58%,rgba(2,6,12,0))}.gcr>*{position:relative}
+.gcr>i{display:none;position:absolute;left:50%;top:100%;max-width:136px;overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%);padding:1px 2px 2px;color:#fff;font:600 14px/1.15 var(--bd);white-space:nowrap;text-shadow:0 0 3px #02060c,0 0 6px #02060c,0 1px 2px #000}.gcr.nm>i{display:block}
 /* detrás del globo (no usar la clase .back, que es la del botón de volver) */
 .gl .gbk,.gl .gcr.gbk{opacity:0}
 @media(min-width:1000px){.gl button:not(.off){pointer-events:auto}
  .glab{gap:1px;padding:6px 12px 5px;border-radius:13px;background:rgba(3,7,13,.72);border:1px solid rgba(108,195,255,.5);font:700 18px/1 var(--hd);text-shadow:none}
- .glab small{font:500 12px/1.2 var(--bd);color:var(--ac2)}.glab:hover{background:rgba(16,40,64,.92)}.gcr:hover{transform:scale(1.25)}}
+ .glab small{font:500 12px/1.2 var(--bd);color:var(--ac2)}.glab:hover{background:rgba(16,40,64,.92)}.gcr:hover>.bdg{transform:scale(1.2)}}
 @media(min-width:1000px) and (max-height:780px){.glab{font-size:15px;padding:4px 9px;border-radius:10px}.glab small{display:none}}
 .gtip{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(3,7,13,.92);border:1px solid var(--ln2);font:14px/1.25 var(--bd);color:var(--ink)}
 .gtip b{font:700 17px/1.1 var(--hd)}.gtip span{color:var(--mu);font-size:13px}
@@ -93,8 +96,11 @@ body[data-v=country] #page>.gap{height:38svh}
 body[data-v=division] #page>.gap{height:26svh}
 body.mapa #page{transform:translateY(100%)}
 body.mapa #dock{transform:translate(-50%,140%);opacity:0;pointer-events:none}
-#mapbar{position:fixed;z-index:41;left:0;right:0;bottom:0;padding:26px 14px calc(16px + var(--sb)*.8);display:grid;justify-items:center;gap:12px;opacity:0;visibility:hidden;transform:translateY(30px);transition:opacity .25s,transform .42s var(--ease),visibility 0s .42s;background:linear-gradient(rgba(3,7,13,0),rgba(3,7,13,.78) 60%);touch-action:none}
+#mapbar{position:fixed;z-index:41;left:0;right:0;bottom:0;padding:26px 14px calc(26px + var(--sb)*.6);display:grid;justify-items:center;gap:12px;opacity:0;visibility:hidden;transform:translateY(30px);transition:opacity .25s,transform .42s var(--ease),visibility 0s .42s;background:linear-gradient(rgba(3,7,13,0),rgba(3,7,13,.78) 60%);touch-action:none}
 body.mapa #mapbar{opacity:1;visibility:visible;transform:none;transition:opacity .3s .08s,transform .42s var(--ease)}
+/* crédito de las imágenes satelitales: lo pide su licencia */
+#mapsrc{position:fixed;z-index:41;left:50%;bottom:calc(5px + var(--sb)*.4);transform:translateX(-50%);padding:3px 8px;color:rgba(234,242,250,.72);font-size:11px;line-height:1.2;white-space:nowrap;text-decoration:none;text-shadow:0 1px 3px #000;opacity:0;visibility:hidden;transition:opacity .25s}
+body.mapa.sat #mapsrc{opacity:1;visibility:visible}
 #mapUp{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 24px 0 19px;border-radius:26px;background:var(--ac);color:#03111E;font-size:16.5px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
 #mapUp b{font-weight:600}
 .rgs{display:none}body[data-v=home] .rgs{display:flex;gap:4px;padding:4px;border-radius:22px;background:rgba(17,28,42,.9);border:1px solid var(--ln)}
@@ -390,7 +396,7 @@ button.pl:hover{background:rgba(255,255,255,.035)}button.pl:active{background:rg
 #meet .dots [aria-current=true] i{background:var(--ac);width:22px;border-radius:5px}
 #toast{position:fixed;z-index:90;left:50%;bottom:calc(var(--dock) + 14px);transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 32px));padding:12px 17px;border-radius:16px;background:#1B2A3C;border:1px solid var(--ln2);box-shadow:0 18px 44px rgba(0,0,0,.55);font-size:15.5px;display:flex;align-items:center;gap:14px;animation:up .28s var(--ease)}
 #toast button{color:var(--ac);font-weight:600;min-height:32px}
-#ptr{position:fixed;z-index:30;left:50%;top:calc(var(--st) + 10px);width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--pn3);border:1px solid var(--ln2);display:grid;place-items:center;transform:translateY(-70px);color:var(--ac)}
+#ptr{position:fixed;z-index:30;left:50%;top:calc(var(--st) + 10px);width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--pn3);border:1px solid var(--ln2);display:grid;place-items:center;transform:translateY(calc(-70px - var(--st)));color:var(--ac)}
 #ptr.go svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- pantalla de entrada: el logo gira mientras carga ---------- */
@@ -451,6 +457,7 @@ html[data-nav=back]::view-transition-new(page){animation-name:vl}
  #dock,body.kb #dock,body.down #dock{top:7px;bottom:auto;left:50%;transform:translateX(-50%);opacity:1;pointer-events:auto;padding:3px;border-radius:17px;background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
  #dock a{width:auto;height:44px;padding:0 15px;display:flex;align-items:center;gap:8px;border-radius:14px;font-size:15px}
  #dock a:hover{color:var(--ink)}#dock svg{width:19px;height:19px}
+ #mapsrc{left:16px;bottom:10px;transform:none}body.sat[data-v=country] #mapsrc,body.sat[data-v=division] #mapsrc,body.sat[data-v=red] #mapsrc{opacity:1;visibility:visible}
  #stage,body[data-v] #stage{inset:0;height:auto}
  body[data-v=home] #stage{transform:translateX(12vw)}
  body[data-v=country] #stage,body[data-v=division] #stage{transform:translateX(-25vw)}
