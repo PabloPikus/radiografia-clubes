@@ -597,13 +597,17 @@ body[data-v=flow] #page>.gap,body[data-v=red] #page>.gap{height:42svh}
 @media(max-width:380px){.tls a{font-size:12.500px}.cs b{font-size:18px}.res1 b{font-size:40px}.gh,.gr{grid-template-columns:7em minmax(0,1fr);gap:9px}}
 
 /* ---------- dirigentes: buscador y perfil ---------- */
+/* LinkedIn: búsquedas armadas y el enlace que se pega a mano */
+.chl{display:flex;flex-wrap:wrap;gap:8px}.chl .opt{text-decoration:none;color:var(--ink)}
+.lnf{display:flex;gap:8px;margin-top:6px}.lnf .inp{flex:1;min-width:0}.lnf .btn{min-height:48px}
 .gin{position:relative}.gin>svg{position:absolute;left:14px;top:50%;margin-top:-10px;color:var(--mu);pointer-events:none}.gin .inp{padding-left:44px}
 .gin input::-webkit-search-cancel-button{-webkit-appearance:none}
 .av.gav{position:relative;width:78px;height:78px;padding:0 9px 7px 0;font:700 29px/1 var(--hd)}
 .gav i{position:absolute;right:-7px;bottom:-5px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sp);box-shadow:inset 0 0 0 1px var(--ln2);font-style:normal}
 .gvh h2{font-size:clamp(33px,8.8vw,52px)}
-#gf{scroll-margin-top:calc(128px + var(--st))}
+#gf,#lnsec{scroll-margin-top:calc(128px + var(--st))}
 .btns+.aviso{margin:18px 0 0}
+.cols.gfc .sh4{margin-top:20px}
 @media(max-width:999px){.gfc{display:flex;flex-direction:column;gap:0}.gfc>div{display:contents}.gfc .sec{order:var(--o,9)}}
 .pts{display:grid;gap:10px;padding:15px 16px;border-radius:20px;background:var(--pn2)}
 .pts li{position:relative;padding-left:18px;line-height:1.42}.pts li::before{content:"";position:absolute;left:1px;top:.58em;width:7px;height:7px;border-radius:50%;background:var(--ac)}
