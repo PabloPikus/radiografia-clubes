@@ -30,7 +30,7 @@ El código de acceso y los datos sin cifrar no se guardan en este repositorio.
 
 ## Actualización
 
-Cada semana, tareas programadas de Claude investigan los clubes de las categorías principales y guardan el resultado en la base privada de la app. Otra, cuatro veces por día, investiga dirigentes y contratos de sponsors de a ocho clubes y sube lo que encuentra. Una tercera pasa los datos semanales a `data/` con `tools/publicar.mjs`. Con la opción `--ligas`, ese mismo paso suma las tablas y los resultados de las ligas en curso, incluidas las del ascenso. La app instalada revisa `data/version.json` al abrirse y baja solo lo que cambió.
+Cada semana, tareas programadas de Claude investigan los clubes de las categorías principales y guardan el resultado en la base privada de la app. Otra, cada dos horas hasta completar la primera vuelta y después una vez por día, investiga dirigentes y contratos de sponsors de a ocho clubes y sube lo que encuentra. Una tercera pasa los datos semanales a `data/` con `tools/publicar.mjs`. Con la opción `--ligas`, ese mismo paso suma las tablas y los resultados de las ligas en curso, incluidas las del ascenso. La app instalada revisa `data/version.json` al abrirse y baja solo lo que cambió.
 
 Después de tocar `css/`, `js/`, `vendor/` o las plantillas hay que correr `node tools/armar.mjs` antes de subir: así los celulares reciben la versión nueva.
 
