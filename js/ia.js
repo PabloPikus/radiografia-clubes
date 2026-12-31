@@ -1,8 +1,10 @@
 'use strict';
 /* Club360 · funciones con Claude (solo dentro del artifact) y lectura en voz alta. */
 function aiUI(){const on=!!S.sample;$$('[data-ai]').forEach(b=>{b.hidden=!on})}
+/* para quién trabaja la app: va en los pedidos a Claude */
+const QUIEN='una agencia que representa futbolistas, acerca sponsors y ayuda a clubes y federaciones a profesionalizarse y a salir al exterior';
 function baseBrief(c){const C=C_(c.c),d=D_(c.dv),s=c.s26,K=curC(c);return [`Club: ${c.fn||c.n} (${c.city}, ${C.name}). Categoría: ${d.name}.`,K.pres?`Presidente (último dato): ${K.pres}.`:'',K.dt?`DT (último dato): ${K.dt}.`:'',conT(c)?`${s.t}: ${s.pos}.º de ${s.of}, ${s.pts} pts.`:'',c.movTxt?`${c.movTxt}.`:'',arr(c.q27).length?`Copas: ${c.q27.join(', ')}.`:''].filter(Boolean).join(' ')}
-function promptRefresh(c){return `Sos analista de inteligencia deportiva de una agencia que representa futbolistas y asesora clubes. Hoy es ${todayStr()}.
+function promptRefresh(c){return `Sos analista de inteligencia deportiva de ${QUIEN}. Hoy es ${todayStr()}.
 Investigá en la web, con fuentes recientes y confiables, la situación ACTUAL del club ${c.fn||c.n} (${C_(c.c).name}).
 Datos base que ya tenemos (pueden estar desactualizados; verificalos): ${baseBrief(c)}
 Respondé SOLO con un objeto JSON válido, sin markdown ni texto antes o después, con esta forma:
@@ -27,8 +29,10 @@ async function refresh(c){if(!S.sample||S.busy[c.id])return;const ctrl=new Abort
  finally{delete S.busy[c.id];if(S.view.id===c.id)refreshView();else if(S.view.k==='division')refreshList()}}
 function askHTML(c){const A=S.ask[c.id];if(!A)return '';if(A.busy)return `<div class="li"><span class="pulse"></span><b>Buscando</b></div>`;if(A.err)return `<div class="err" style="margin-top:12px">${esc(A.err)}</div>`;
  const sr=arr(A.src).filter(x=>x&&httpsOnly(x.url));return `<p class="muted small" style="margin-top:12px">${esc(A.q)}</p><p class="ans">${esc(A.text)}</p>${sr.length?`<div class="grp src" style="margin-top:12px">${sr.slice(0,6).map(x=>`<a href="${esc(x.url.trim())}" target="_blank" rel="noopener">${esc(str(x.title)||x.url)}</a>`).join('')}</div>`:''}`}
-async function ask(c,q){if(!S.sample||!q.trim())return;S.ask[c.id]={busy:true,q};const paint=()=>{if(S.view.id===c.id){const b=$('#ansbox');if(b)b.innerHTML=askHTML(c)}};paint();
- try{const res=await S.sample(`Pregunta sobre el club ${c.fn||c.n} (${C_(c.c).name}). Hoy es ${todayStr()}. Contexto base: ${baseBrief(c)}\nRespondé en español, en texto plano, breve y concreto (hasta 180 palabras), con datos verificables y recientes. Si no hay información confiable, decilo.\nPregunta: ${q}`,{webSearch:S.canSearch});S.ask[c.id]={q,text:(res.text||'').trim(),src:res.sources}}
+/* lo que ya sabemos, para que la respuesta parta de ahí: del club, su resumen y los motivos; de la federación, en qué anda */
+function askCtx(c){const F=c.fed&&INF(c.fed),l=c.fed?F?[F.res,...arr(F.hechos).map(h=>h.t+'.')]:[]:[baseBrief(c),...instDe(c).slice(0,4).map(x=>x.t+'.')];return l.join(' ').slice(0,1800)}
+async function ask(c,q){if(!S.sample||!q.trim())return;S.ask[c.id]={busy:true,q};const paint=()=>{if(c.fed?S.view.k==='fed'&&S.view.cc===c.fed:S.view.id===c.id){const b=$('#ansbox');if(b)b.innerHTML=askHTML(c)}};paint();
+ try{const res=await S.sample(`Pregunta sobre ${c.fed?'la federación':'el club'} ${c.fn||c.n} (${C_(c.c).name}). La hace ${QUIEN}. Hoy es ${todayStr()}. Contexto base, con lo que ya tenemos: ${askCtx(c)}\nRespondé en español, en texto plano, breve y concreto (hasta 180 palabras), con datos verificables y recientes. Si no hay información confiable, decilo.\nPregunta: ${q}`,{webSearch:S.canSearch});S.ask[c.id]={q,text:(res.text||'').trim(),src:res.sources}}
  catch(e){S.ask[c.id]={q,err:aiErr(e,'No se pudo responder. Probá de nuevo.')}}paint()}
 function loadBrief(c){if(S.brief[c.id])return;loadPriv('briefs',c.id).then(b=>{if(b&&b.data&&!S.brief[c.id])S.brief[c.id]=b})}
 
@@ -46,7 +50,7 @@ function webTTS(){const ss=window.speechSynthesis;if(!ss||typeof SpeechSynthesis
 function caps(){const use=n=>{try{return window.claude&&window.claude.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};let rt;
  const later=()=>{S.rev++;S.liveAt=Math.max(S.liveAt,...S.clubs.map(at));clearTimeout(rt);rt=setTimeout(()=>{trackChanges();refreshView()},250)};
  const priv=()=>{if(!S.db||!S.uid||S.prefRef)return;const d=prefDoc();if(!d)return;S.prefRef=d;
-  d.onSnapshot(s=>{if(!s.exists)return;const p=s.data()||{};if(Array.isArray(p.favs))S.favs=new Set(p.favs.filter(id=>S.by[id]));if(Array.isArray(p.seg))S.seg=p.seg.filter(x=>x&&x.c&&x.n);S.auto=!!p.auto;LS.set('prefs',{favs:[...S.favs],seg:S.seg,auto:S.auto});if(/home|lista|division/.test(S.view.k))refreshView()},()=>{});
+  d.onSnapshot(s=>{if(!s.exists)return;const p=s.data()||{};if(Array.isArray(p.favs))S.favs=new Set(p.favs.filter(id=>S.by[id]));if(Array.isArray(p.seg))S.seg=p.seg.filter(x=>x&&x.c&&x.n);S.auto=!!p.auto;S.noSrv=arr(p.nosrv);LS.set('prefs',{favs:[...S.favs],seg:S.seg,auto:S.auto,nosrv:S.noSrv});if(/home|lista|division/.test(S.view.k))refreshView()},()=>{});
   for(const k of ['notes','contacts','meets','props']){const col=privCol(k);if(!col)continue;try{col.onSnapshot(s=>{S.P[k]=s.docs.map(d=>({id:d.id,...d.data()}));paintMio()},()=>{})}catch(e){}}};
  use('user').then(async u=>{if(!u)return;try{S.uid=await u.id()}catch(e){}priv()});
  use('db').then(db=>{if(!db)return;S.db=db;const sub=(col,f)=>{try{db.collection(col).onSnapshot(s=>{f(s.docs);later()},()=>{})}catch(e){}};

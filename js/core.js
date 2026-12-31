@@ -21,7 +21,7 @@ const PWA=MODE==='pwa';
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 if(IOS&&STANDALONE)document.documentElement.classList.add('inst');
-const S={clubs:[],by:{},meta:null,enr:{c:{}},live:{},perfil:{},estado:{},spo:{},gente:{},liveAt:0,rev:1,
+const S={noSrv:[],foco:'pas',clubs:[],by:{},meta:null,enr:{c:{}},live:{},perfil:{},estado:{},spo:{},gente:{},liveAt:0,rev:1,
  favs:new Set(),seg:[],auto:false,salto:'',P:{notes:[],contacts:[],meets:[],props:[]},
  uid:null,db:null,sample:null,canSearch:false,tts:null,speaking:false,G:null,selC:null,hov:null,prefRef:null,
  view:{k:'home'},reg:'sa',lab:[],busy:{},err:{},brief:{},ask:{},drafts:{},gq:'',gAll:'',gc:''};
@@ -138,6 +138,7 @@ const POSN=['Arquero','Defensor','Mediocampista','Delantero'],POSP=['Arqueros','
 const IC={
  camiseta:'<path d="M8.700 4 4 6.300 2.500 10.800l3.300 1.300V20h12.400v-7.900l3.300-1.300L20 6.300 15.300 4c-.7 1.500-1.900 2.200-3.300 2.200S9.400 5.500 8.700 4z"/><path d="M9 12.500h6"/>',
  fed:'<path d="M4 20.200h16M5.800 17.500v-6M10 17.500v-6M14 17.500v-6M18.200 17.500v-6M3.800 9.200 12 4l8.200 5.200z"/>',
+ inst:'<path d="M4 20h16M6.500 16.500v-4M11 16.500V9M15.500 16.500v-6M15 4.500h4.500V9M19.500 4.500 12.500 11.500"/>',
  calc:'<rect x="5" y="3.500" width="14" height="17" rx="3"/><path d="M8.500 7.500h7M8.600 12h.01M12 12h.01M15.400 12h.01M8.600 16h.01M12 16h.01M15.400 16h.01"/>',
  vs:'<rect x="3.500" y="6" width="6.500" height="12" rx="2"/><rect x="14" y="6" width="6.500" height="12" rx="2"/><path d="M12 3.500v17"/>',
  red:'<circle cx="12" cy="5.800" r="2.400"/><circle cx="5.700" cy="17.800" r="2.400"/><circle cx="18.300" cy="17.800" r="2.400"/><path d="M10.900 8 6.900 15.700M13.100 8l4 7.700M8.100 17.800h7.800"/>',

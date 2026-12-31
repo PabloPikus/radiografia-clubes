@@ -4,6 +4,8 @@
 
 App instalable (celular, tablet y computadora) con la radiografía de casi 1.800 clubes de fútbol de 20 países, desde la primera categoría hasta la tercera o más abajo: Argentina, Bolivia, Brasil, Chile, Colombia, Paraguay, Perú, Uruguay, Venezuela, Inglaterra, España, Italia, Francia, Portugal, Alemania, Países Bajos, Bélgica, Grecia, México y Estados Unidos.
 
+Sirve para preparar reuniones por pases y sponsors, y también para ofrecerles a clubes y federaciones trabajos de profesionalización y de salida internacional: por qué ahora, qué proponer, con quién hablar y con qué fondos.
+
 **Abrirla:** https://pablopikus.github.io/radiografia-clubes/ (pide un código de acceso).
 
 ## Cómo se instala

@@ -145,10 +145,13 @@ function localTime(c){try{return new Intl.DateTimeFormat('es-AR',{timeZone:c.tz|
 /* aniversario */
 function aniv(c){if(!/^\d{4}-\d\d-\d\d$/.test(c.fund||''))return null;const [y,m,d]=c.fund.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);let n=new Date(t.getFullYear(),m-1,d);if(n<t)n=new Date(t.getFullYear()+1,m-1,d);return {iso:isoOf(n),days:Math.round((n-t)/864e5),age:n.getFullYear()-y,c}}
 
-/* agenda: base + actualización semanal. «c» es un país, una región ('eu') o 'ALL' */
+/* agenda: base + actualización semanal + federaciones. «c» es un país, una región ('eu') o 'ALL' */
 const okAg=(sel,a)=>!sel||a.c==='ALL'||okCC(sel,a.c)||(!isReg(sel)&&a.c===regOf(sel));
 const upcoming=a=>(a.d2||a.d)>=todayISO();
 function agendaAll(){const ex=[];for(const g of GRP){const e=S.estado[g.id];if(!e)continue;for(const a of arr(e.agenda))if(a&&/^\d{4}-\d{2}-\d{2}$/.test(a.fecha||'')&&a.titulo)ex.push({d:a.fecha,t:str(a.titulo),w:str(a.detalle),c:CC.includes(a.pais)||isReg(a.pais)?a.pais:g.ccs?regOf(g.cc):g.cc})}
+ /* las fechas de las federaciones que tienen día: las de mes o de año se ven en su ficha. Si la revisión semanal ya trae ese hecho, va el suyo */
+ const pal=t=>norm(t).split(/[^a-z]+/).filter(w=>w.length>3).map(w=>w.slice(0,6)),ya=[...S.meta.agenda,...ex];
+ for(const cc of CC)for(const x of arr((INF(cc)||{}).fechas))if(/^\d{4}-\d\d-\d\d$/.test(x.d)&&!ya.some(a=>a.d===x.d&&a.c===cc&&pal(a.t).filter(w=>pal(x.t).includes(w)).length>1))ex.push({d:x.d,t:str(x.t),w:`${C_(cc).name}, ${(F_(cc)||{ab:''}).ab}.`,c:cc});
  const seen=new Set();return [...S.meta.agenda,...ex].filter(upcoming).filter(a=>{const k=a.d+'|'+norm(a.t).slice(0,40);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.d.localeCompare(b.d))}
 
 /* ---------- radar: todo lo accionable, recalculado cuando cambian los datos ---------- */

@@ -1,10 +1,10 @@
 'use strict';
 /* Club360 · radar de oportunidades y buscador de jugadores. */
 const RD={cc:'',fav:false,need:'',mv:'',lim:40};
-const RT=[['puestos','Qué buscan'],['tecnicos','Entrenadores'],['contratos','Contratos'],['mercado','Pases'],['noticias','Noticias'],['juveniles','Juveniles'],['economia','Economía'],['inhibidos','Inhibidos FIFA'],['elecciones','Elecciones']];
+const RT=[['puestos','Qué buscan'],['tecnicos','Entrenadores'],['contratos','Contratos'],['mercado','Pases'],['noticias','Noticias'],['juveniles','Juveniles'],['economia','Economía'],['inhibidos','Inhibidos FIFA'],['elecciones','Elecciones'],['instituciones','Instituciones']];
 const RTXT={puestos:'Refuerzos que cada club está buscando, según la prensa y sus dirigentes.',tecnicos:'Cargos vacantes, interinos, entrenadores nuevos y continuidades por definir.',contratos:'Futbolistas que quedan libres o entran en su último año.',mercado:'Altas, salidas, préstamos, renovaciones y negociaciones.',noticias:'Lo último de todos los clubes, de lo más nuevo a lo más viejo.',juveniles:'Quiénes están en selecciones nacionales y en qué club juegan.',economia:'Clubes con deudas, atrasos o restricciones informadas. Suelen necesitar vender.',inhibidos:'Clubes que hoy no pueden inscribir jugadores por decisión de la FIFA.',elecciones:'Cuándo vota cada club: la conducción con la que hablás puede cambiar.'};
 function radarView(tab='puestos'){if(!RT.some(t=>t[0]===tab))tab='puestos';return `<div class="vh"><h2>Radar</h2></div>
- <div class="rail" style="margin-top:12px" id="rtabs">${RT.map(([k,t])=>`<button class="opt" type="button" data-go="radar-${k}" aria-pressed="${k===tab}">${t}</button>`).join('')}</div>
+ <div class="rail" style="margin-top:12px" id="rtabs">${RT.map(([k,t])=>`<button class="opt" type="button" data-go="${k==='instituciones'?k:'radar-'+k}" aria-pressed="${k===tab}">${t}</button>`).join('')}</div>
  <p class="muted" style="margin:14px 0 12px;max-width:64ch">${esc(RTXT[tab])}</p>
  <div class="rail">${ccOpts(RD.cc,'rcc')}<button class="opt" type="button" data-rfav aria-pressed="${RD.fav}">${ico('star',17)}Mis clubes</button></div>
  ${tab==='puestos'?`<div class="rail" style="margin-top:9px"><button class="opt" type="button" data-need="" aria-pressed="${!RD.need}">Todos los puestos</button>${NEED.filter(n=>n[0]!=='dt').map(n=>`<button class="opt" type="button" data-need="${n[0]}" aria-pressed="${RD.need===n[0]}">${n[1]}</button>`).join('')}</div>`:''}

@@ -661,3 +661,20 @@ body[data-v=flow] #page>.gap,body[data-v=red] #page>.gap{height:42svh}
 .rmn{margin-top:9px}
 @media(min-width:700px){.rms{margin:0;padding:0}.rm{flex:0 1 330px}.vtc{width:70px}}
 @media(min-width:1000px){.tls{grid-template-columns:repeat(6,minmax(0,1fr))}body[data-v=home] .tls{grid-template-columns:repeat(3,minmax(0,1fr))}.vtl{justify-content:flex-start}}
+
+/* ---------- instituciones ---------- */
+.lic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lic>*{display:flex;align-items:center;gap:10px;min-height:58px;padding:9px 12px;border-radius:16px;background:var(--pn2);text-align:left;color:inherit}
+.lic svg{flex:none;color:var(--mu)}.lic .si svg{color:var(--ok)}.lic .no{background:none;border:1px dashed var(--ln2)}
+.lic b{display:block;font-weight:600;font-size:14.5px;line-height:1.25}.lic small{display:block;color:var(--mu);font-size:13.5px;line-height:1.3}
+.foc{display:flex;gap:4px;margin:2px 16px 6px;padding:4px;border-radius:15px;background:rgba(9,17,27,.6);overflow-x:auto;scrollbar-width:none}
+.foc::-webkit-scrollbar{display:none}
+.foc button{flex:1 0 auto;min-height:40px;padding:0 12px;border-radius:12px;font-weight:600;font-size:14.5px;color:var(--mu);white-space:nowrap}
+.foc [aria-pressed=true]{background:var(--ink);color:#08131F}
+.av.av2{font-size:12.5px}
+.inst.in1{margin-top:12px}
+@media(min-width:1000px){body[data-v=home] .in1{background:linear-gradient(120deg,rgba(32,66,99,.94),rgba(14,24,36,.9))}}
+.cupo .pts{padding:0;background:none}
+.fc #mio h4{font:700 20px/1.1 var(--hd);margin:20px 0 9px}.fc #mio h4:first-child{margin-top:0}
+.grp>.sw{border-radius:0;background:none;border-top:1px solid var(--ln)}.grp>.sw:first-child{border-top:0}
+@media(min-width:760px){.lic{grid-template-columns:repeat(4,minmax(0,1fr))}.foc{align-self:center}}

@@ -113,7 +113,7 @@ document.addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let x;
  if(x=q('[data-delp]')){const k=x.dataset.delp,id=x.dataset.id,o=S.P[k].find(y=>y.id===id);delP(k,id);if(o){const {id:_,...r}=o;toast({notes:'Nota borrada.',contacts:'Contacto borrado.',meets:'Reunión borrada.'}[k],['Deshacer',()=>addP(k,r)])}return}
  if(S.pick&&(x=q('#pres [data-go]'))&&S.by[x.dataset.go]){e.preventDefault();if(S.pick==='gente'){S.pick=false;gNueva(S.by[x.dataset.go],S.gname)}else cmpPick(x.dataset.go);return}
  if(x=q('[data-gpal]')){const c=S.by[x.dataset.c];if(c)gNueva(c,x.dataset.gpal);else{S.gname=x.dataset.gpal;S.pick='gente';$('#pq').value='';palRender();$('#pq').focus()}return}
- if(spClick(e,q)||gClick(e,q))return;
+ if(iClick(e,q)||spClick(e,q)||gClick(e,q))return;
  if(x=q('[data-conf]')){if(!$('#pal').hidden){hideOv.pal();const i=OV.indexOf('pal');if(i>=0)OV.splice(i,1,'sheet')}confSheet(x.dataset.conf);return}
  if(x=q('[data-mkr]')){MK.r=x.dataset.mkr;refreshView();return}if(x=q('[data-fvr]')){FV.r=x.dataset.fvr;refreshView();return}
  if(x=q('[data-fshare]')){const f=F_(x.dataset.fshare);if(f)shareText(f.n,fedTxt(x.dataset.fshare));return}
@@ -139,10 +139,10 @@ document.addEventListener('click',e=>{const t=e.target,q=s=>t.closest(s);let x;
  if(q('[data-copycode]')){copyText(`${location.origin}${location.pathname}#codigo=${LS.get('code','')}`,'Enlace');return}
  if(q('[data-backup]')){backup();return}if(q('[data-restore]')){$('#bkF').click();return}
  if(q('[data-lockout]')){openSheet(`<p>Se borran de este dispositivo el código, los datos guardados, tus favoritos, notas, contactos y reuniones. Si los necesitás, antes guardá una copia.</p><div class="btns" style="margin-top:16px"><button class="btn" type="button" data-closesheet>Cancelar</button><button class="btn" type="button" id="outB" style="border-color:var(--bad);color:#FFD6D6">Cerrar y borrar</button></div>`,'Cerrar la app acá');$('#outB').onclick=async()=>{try{for(const k of Object.keys(localStorage))if(k.startsWith('rc.'))localStorage.removeItem(k);await caches.delete('rc-datos')}catch(e){}location.replace(location.pathname);setTimeout(()=>location.reload(),60)};return}});
-function act(k){const c=S.view.k==='club'?S.by[S.view.id]:null;if(!c)return;
- if(k==='fav')toggleFav(c);if(k==='share')shareText(c.n,summary(c));if(k==='meet'){buzz();openMeet(c)}if(k==='sched')meetForm(c);if(k==='gente'){$('#gf').scrollIntoView({block:'start'});$('#gq').focus({preventScroll:true})}if(k==='contact')contactForm(c);if(k==='speak')speak(c);if(k==='note')addNote(c,'note');if(k==='mnote')addNote(c,'mnote');if(k==='copyguide')shareText(`Reunión con ${c.n}`,guideText(c));if(k==='refresh')refresh(c);if(k==='cancel'){const b=S.busy[c.id];if(b)b.ctrl.abort()}}
-document.addEventListener('submit',e=>{if(e.target.id==='gf'){e.preventDefault();const c=S.by[S.view.id];if(c)gSubmit(c);return}if(e.target.id==='askf'){e.preventDefault();const c=S.by[S.view.id];if(c)ask(c,$('#ask').value)}});
-let qT;document.addEventListener('input',e=>{const t=e.target,c=S.view.k==='club'?S.view.id:'';
+function act(k){const c=S.view.k==='club'?S.by[S.view.id]:S.view.k==='fed'?fedC(S.view.cc):null;if(!c)return;
+ if(k==='fav')toggleFav(c);if(k==='share')shareText(c.n,summary(c));if(k==='meet'){buzz();openMeet(c)}if(k==='meetinst'){buzz();openMeet(c,/^(pro|int)$/.test(S.foco)?S.foco:'pro')}if(k==='sched')meetForm(c);if(k==='gente'){$('#gf').scrollIntoView({block:'start'});$('#gq').focus({preventScroll:true})}if(k==='contact')contactForm(c);if(k==='speak')speak(c);if(k==='note')addNote(c,'note');if(k==='mnote')addNote(c,'mnote');if(k==='copyguide')shareText(`Reunión con ${c.n}`,guideText(c));if(k==='refresh')refresh(c);if(k==='cancel'){const b=S.busy[c.id];if(b)b.ctrl.abort()}}
+document.addEventListener('submit',e=>{if(e.target.id==='gf'){e.preventDefault();const c=S.by[S.view.id];if(c)gSubmit(c);return}if(e.target.id==='askf'){e.preventDefault();const c=S.view.k==='fed'?fedC(S.view.cc):S.by[S.view.id];if(c)ask(c,$('#ask').value)}});
+let qT;document.addEventListener('input',e=>{const t=e.target,c=S.view.k==='club'?S.view.id:S.view.k==='fed'?'fed-'+S.view.cc.toLowerCase():'';
  if((t.id==='note'||t.id==='mnote')&&c)S.drafts['note:'+c]=t.value;if(t.id==='ask'&&c)S.drafts['ask:'+c]=t.value;if(t.id==='pq')palRender();if(t.id==='gq'&&c){S.gq=t.value;gPaint(S.by[c])}if(t.id==='gtx'&&S.gp)S.drafts['g:'+S.gp.key]=t.value;if(t.id==='lnk'&&S.gp)S.drafts['ln:'+lnKey(S.gp.c,S.gp.x)]=t.value;if(t.dataset&&t.dataset.ca&&t.tagName==='INPUT'&&t.type!=='checkbox')calcInput(t);if(t.id==='fq'){DV.q=t.value;refreshList()}if(t.id==='spq'){SV.q=t.value;SV.lim=50;$('#spbl').innerHTML=spBrList()}
  if(t.id==='plq'){PL.q=t.value;PL.lim=60;clearTimeout(qT);qT=setTimeout(playersPaint,90)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.ca&&(t.tagName==='SELECT'||t.type==='checkbox'))calcInput(t);if(t.id==='dsort'){DV.sort=t.value;refreshList()}if(t.id==='dfilt'){DV.filt=t.value;refreshList()}if(t.dataset&&t.dataset.pl){PL[t.dataset.pl]=t.value;PL.lim=60;playersPaint()}if(t.id==='bkF'&&t.files[0])restore(t.files[0])});
@@ -159,7 +159,7 @@ DESK.addEventListener('change',()=>{if(S.meta)refreshView()});
 
 /* ---------- arranque ---------- */
 async function start(hot){S.drafts=(hot&&hot.draft)||{};const H=window.claude&&window.claude.hot;if(H&&H.snapshot)H.snapshot(()=>({draft:S.drafts}));
- const p=LS.get('prefs',null);if(p){S.favs=new Set(arr(p.favs));S.seg=arr(p.seg).filter(x=>x&&x.c&&x.n);S.auto=!!p.auto}S.reg=LS.get('reg','sa');loadLocal();stars();addEventListener('resize',()=>{clearTimeout(start.t);start.t=setTimeout(stars,150)});swInit();
+ const p=LS.get('prefs',null);if(p){S.favs=new Set(arr(p.favs));S.seg=arr(p.seg).filter(x=>x&&x.c&&x.n);S.auto=!!p.auto;S.noSrv=arr(p.nosrv)}S.foco=LS.get('foco','pas');S.reg=LS.get('reg','sa');loadLocal();stars();addEventListener('resize',()=>{clearTimeout(start.t);start.t=setTimeout(stars,150)});swInit();
  let EMB=null;try{const el=document.getElementById('rcdata');if(el){EMB=JSON.parse(el.textContent);el.remove()}}catch(e){}
  try{if(PWA)await bootPWA();else if(EMB){setBase(EMB.base);if(EMB.live)setLive(EMB.live)}else{const [c,m,n]=await Promise.all([getBuf('data/clubs.json','c'),getBuf('data/meta.json','m'),getBuf('data/enr.json','n')]);setBase({clubs:js(c),meta:js(m),enr:js(n)});for(const c of S.clubs){const l=LS.get('live.'+c.id,null);if(l&&l.data)S.live[c.id]=l}}}
  catch(e){loadFail(e);return}

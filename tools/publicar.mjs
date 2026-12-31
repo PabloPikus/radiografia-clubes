@@ -8,6 +8,8 @@
 //     Con --guardar <archivo>, deja ahí ese resultado para la base del artifact (documento estado/asc).
 // Solo dirigentes y sponsors investigados (colecciones gente y sponsors; cada país va en su archivo data/g-<país>.bin):
 //   node tools/publicar.mjs --config <archivo> --gente <archivo> --sponsors <archivo>
+// Solo instituciones: federaciones, fondos y licencias (documento estado/inst de la base del artifact; la forma está arriba de js/inst.js):
+//   node tools/publicar.mjs --config <archivo> --inst <archivo>
 // Solo las ligas, sin tocar lo demás:
 //   node tools/publicar.mjs --config <archivo> --ligas
 // Base (solo cuando cambian clubes, tablas o planteles):
@@ -44,6 +46,9 @@ let ch=false;
 let asc=null,antes=null;if(V.live){try{antes=await read('live')}catch(e){}}
 const ascAnt=(antes&&antes.estado&&antes.estado.asc)||null;
 if(A.ligas){try{const {ligas}=await import('./ligas.mjs');const r=await ligas(A.base?JSON.parse(fs.readFileSync(A.base,'utf8')):await read('base'),ascAnt||{});if(r.sirve){asc=r.asc;if(typeof A.guardar==='string')fs.writeFileSync(A.guardar,JSON.stringify({grupo:'asc',titulo:'Ligas en curso',...asc}))}console.log(r.error?`ligas: ${r.error}`:r.sirve?r.resumen:`${r.resumen}; queda lo anterior`)}catch(e){console.log('ligas: no se pudieron leer, queda lo anterior. '+e.message)}}
+/* instituciones: una copia con menos federaciones no pisa la publicada, y entre dos gana la más nueva */
+const instAnt=(antes&&antes.estado&&antes.estado.inst)||null;let inst=null;
+if(A.inst){let d=JSON.parse(fs.readFileSync(A.inst,'utf8'));if(d&&d.data&&d.data.c)d=d.data;const n=Object.keys((d&&d.c)||{}).length,m=Object.keys((instAnt||{}).c||{}).length;if(!n||!Number.isFinite(+d.at)||!Array.isArray(d.prog))die('el archivo de instituciones está incompleto');if(n<m)die(`llegaron ${n} federaciones y ya había ${m}: no publico`);inst=d;console.log(`instituciones: ${n} federaciones, ${d.prog.length} fondos y cursos`)}
 if(A.base){const b=JSON.parse(fs.readFileSync(A.base,'utf8'));if(!Array.isArray(b.clubs)||b.clubs.length<200||!b.meta||!b.enr)die('la base está incompleta');ch=await write('base',b,new Date(Date.now()-3*36e5).toISOString().slice(0,10))||ch}
 /* dirigentes y sponsors investigados: un archivo por país para los perfiles; los sponsors van con lo que cambia todos los días */
 const fichaOK=(k,d)=>/^[a-z]{2}-[a-z0-9]+$/.test(k)&&d&&Number.isFinite(+d.at)&&d.data&&typeof d.data==='object';
@@ -62,7 +67,8 @@ if(A.clubs){const C=docs(A.clubs),P=A.perfil?docs(A.perfil):{},E=A.estado?docs(A
  if(prev&&Object.keys(perfil).length<Object.keys(prev.perfil||{}).length)die('llegaron menos perfiles que los publicados: no publico');
  if(prev&&!Object.keys(estado).length)Object.assign(estado,prev.estado);
  if(asc||ascAnt)estado.asc=asc||ascAnt;
+ if(inst)estado.inst=inst;else if(instAnt&&!((estado.inst||{}).c&&+estado.inst.at>=+instAnt.at))estado.inst=instAnt;
  const sort=o=>Object.fromEntries(Object.entries(o).sort((a,b)=>a[0]<b[0]?-1:1));
  ch=await write('live',{clubs:sort(clubs),perfil:sort(perfil),estado:sort(estado),...(Object.keys(spo).length?{sponsors:spo}:{})},Math.max(...Object.values(clubs).map(x=>x.at)))||ch;console.log(`clubes ${n}, perfiles ${Object.keys(perfil).length}, estado ${Object.keys(estado).join(' ')}`)}
-else if(antes&&(asc||A.sponsors)){if(asc)antes.estado={...antes.estado,asc};if(Object.keys(spo).length)antes.sponsors=spo;ch=await write('live',antes,V.live.at)||ch}
+else if(antes&&(asc||inst||A.sponsors)){if(asc)antes.estado={...antes.estado,asc};if(inst)antes.estado={...antes.estado,inst};if(Object.keys(spo).length)antes.sponsors=spo;ch=await write('live',antes,V.live.at)||ch}
 fs.writeFileSync(VF,JSON.stringify(V,null,1)+'\n');console.log(ch?'LISTO: hay datos nuevos para subir':'LISTO: no había cambios');
