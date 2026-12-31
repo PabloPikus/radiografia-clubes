@@ -6,8 +6,10 @@
 // 2) Control: lee los <id>.json de la carpeta, saca lo que no corresponde y deja en <carpeta>/db los documentos y manifiesto.json:
 //      node tools/fichas.mjs --revisar <carpeta> [--clubes ar-boca,ar-river] [--gente <copia>] [--sponsors <copia>]
 //    Con --clubes, solo esos: así una segunda tanda no vuelve a escribir lo que ya se guardó.
-// 3) Contratos sin vencimiento de los clubes ya investigados: --lista … --contratos 7 agrega los próximos siete clubes, con las búsquedas armadas.
+// 3) Contratos, sponsor por sponsor: --lista 6 --contratos 10 pone primero los contratos sin vencimiento de los clubes ya investigados, con las búsquedas armadas.
+//    Mientras haya diez clubes por buscar no salen clubes nuevos; cuando quedan menos, el lugar que sobra es para ellos.
 //    Se buscan por club y por marca («contrato boca cetrogar camiseta»); lo que sale va en {"id","contratos":[…]} y --revisar, con --config, lo suma a la ficha que ya está.
+//    Cada vencimiento trae en "cita" la frase de la nota que lo dice: sirve para el control y no se guarda. Sin ella, la fecha no entra.
 //
 // Colecciones que alimenta:
 //   gente/<club>    {id,at,by,data:{personas:[{n,k,at,data:{…}}],li:[{n,u,t,s,o,at}]}}      (data: la misma forma que limpiaG() en js/gente.js; li: su perfil de LinkedIn según el buscador, ver linkDe())
@@ -21,16 +23,19 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const slug=n=>norm(String(n||'').replace(/\(.*?\)/g,' ')).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
 /* copia de una colección: {id:{version,data}} */
 function docs(f){const o={};if(!f||f===true||!fs.existsSync(f))return o;for(const l of fs.readFileSync(f,'utf8').split('\n')){const i=l.indexOf('{');if(i<0)continue;let j;try{j=JSON.parse(l.slice(i))}catch(e){continue}if(j&&j.id&&j.data&&typeof j.data==='object')o[j.id]={version:j.version,data:j.data}}return o}
-const DIA=864e5,HOY=new Date(Date.now()-3*36e5).toISOString().slice(0,10);
+const plu=(n,a,b)=>`${n} ${n===1?a:b}`,DIA=864e5,HOY=new Date(Date.now()-3*36e5).toISOString().slice(0,10);
 
 /* ---------- 1. lista de trabajo ---------- */
 const ORDEN=['ar1','br1','uy1','cl1','py1','co1','mx1','es1','it1','pt1','gb1','fr1','de1','us1','nl1','be1','gr1','pe1','bo1','ve1','ar2','br2','cl2','uy2','co2','py2','ve2'];
 const PRIM=['ar-boca','ar-river','ar-independiente','ar-racing','ar-sanlorenzo','ar-velez','py-olimpia','ar-estudiantes','ar-lanus','ar-talleres','ar-central','ar-newells','ar-belgrano','ar-huracan','ar-argentinos'];
 const ZN={k:'indumentaria',f:'frente',f2:'frente secundario',l:'lateral',m:'mangas',e:'espalda',s:'short',d:'medias',x:'otro'};
 export const RUBROS=['apuestas','banca y finanzas','seguros y salud','telecomunicaciones','viajes y transporte','autos y movilidad','alimentos y bebidas','comercio y consumo','construcción y materiales','tecnología','energía, industria y agro','gobierno y región','educación y ONG','medios y entretenimiento','empleo y servicios'];
-const LINK=`- "linkedin": la usuaria abre ese enlace antes de la reunión, así que importa que sea la persona correcta. Buscalo con WebSearch y allowed_domains ["linkedin.com"]: nombre y apellido más el club, dos personas por búsqueda como mucho. Si no sale, probá una vez con el nombre y su país, o con otro trabajo que le conozcas. Leé solo lo que muestra el buscador: no abras ninguna dirección de linkedin.com.
-  "seguro": true solo si el resultado nombra al club, su cargo, o un trabajo o estudio que otra fuente le atribuye. Si coinciden nada más que el nombre completo y el país, false, con la duda en "nota". Si hay varios con ese nombre y nada los distingue, o no aparece, null. Si el resultado muestra otro trabajo actual, volvé a comprobar que siga en el club. No copies nada más de ahí: ni contactos, ni publicaciones, ni foto.
-  Son una o dos llamadas por club: descontalas de las de dirigentes.`;
+const LINK=`- "linkedin": la usuaria abre ese enlace antes de la reunión, así que importa que sea la persona correcta. Buscalo con WebSearch en modo "standard", con allowed_domains ["linkedin.com"] y pocas palabras, como las escribe ella en Google: nombre apellido club linkedin. De a una persona: con dos nombres juntos el buscador suele no encontrar a ninguna. Si no sale, una vez más, con la empresa donde trabaja o trabajó, o solo con el nombre si es poco común. Hasta cuatro llamadas por club. Leé solo lo que devuelve el buscador, que es el título y la dirección: no abras ninguna dirección de linkedin.com ni una copia en otro sitio.
+  "seguro": true solo si el resultado nombra al club, su cargo, o un trabajo o estudio que otra fuente le atribuye. Si coinciden nada más que el nombre completo y el país, false, con la duda en "nota". Si hay varios con ese nombre y nada los distingue, o no aparece, null. Si el resultado muestra otro trabajo actual, volvé a comprobar que siga en el club.
+  Si es seguro, lo que dice el título va también al perfil: otra empresa, otro cargo o un estudio se suman a "profesion" (o a "recorrido", si es de un club), con el enlace en "fuentes" como «LinkedIn, según el buscador» y la fecha. Un trabajo distinto del actual puede ser el anterior o uno en paralelo: comprobalo con otra fuente y, si no se puede, decilo en "dudas". No copies contactos, publicaciones ni foto.`;
+const CAMPOS=`- "hasta" solo si una nota que abriste dice cuándo termina o cuánto dura el contrato: esa nota va en "fuente" y la frase exacta, en "cita" (hasta 25 palabras, en su idioma). Sin "cita", la fecha no entra. "calculado": true cuando sale de sumar la duración al comienzo: «tres años desde enero de 2025» es 2027-12. Fin de temporada: diciembre en Sudamérica, junio en Europa. "reemplazo": la marca que ya firmó para después.
+- "valor": el monto tal como lo publica la fuente, con moneda y período.
+- Rubros: ${RUBROS.join(' · ')}.`;
 const FORMA=`FORMA DE CADA FICHA (un archivo JSON por club, en la carpeta de trabajo, con el nombre <id>.json)
 {"id":"<id>",
  "personas":[{"nombre":"nombre completo","corto":"como lo llama la prensa","cargo":"cargo actual, tal como lo publica el club","desde":"desde cuándo lo ocupa"|null,"confirmado":"fuente y fecha que confirman el cargo",
@@ -48,8 +53,8 @@ const FORMA=`FORMA DE CADA FICHA (un archivo JSON por club, en la carpeta de tra
    "fuentes":[{"titulo":"medio y fecha","url":"https://…"}]}],
  "salieron":["quien figuraba en la ficha anterior y ya no está en el club, según una fuente"],
  "sponsors":{"temporada":"2026 o 2026/27",
-   "indumentaria":{"marca":string,"desde":"AAAA"|null,"hasta":"AAAA-MM-DD, AAAA-MM o AAAA"|null,"calculado":true|false,"valor":string|null,"nota":string|null,"reemplazo":string|null,"fuente":{"titulo":string,"url":"https://…","fecha":"AAAA-MM-DD"}},
-   "camiseta":[{"zona":"frente|frente secundario|lateral|mangas|espalda|short|medias|otro","marca":string,"rubro":"uno de la lista"|null,"desde":…,"hasta":…,"calculado":…,"valor":…,"nota":…,"reemplazo":…,"fuente":{…}}],
+   "indumentaria":{"marca":string,"desde":"AAAA"|null,"hasta":"AAAA-MM-DD, AAAA-MM o AAAA"|null,"calculado":true|false,"valor":string|null,"nota":string|null,"reemplazo":string|null,"cita":"frase exacta de la nota que dice el plazo"|null,"fuente":{"titulo":string,"url":"https://…","fecha":"AAAA-MM-DD"}},
+   "camiseta":[{"zona":"frente|frente secundario|lateral|mangas|espalda|short|medias|otro","marca":string,"rubro":"uno de la lista"|null,"desde":…,"hasta":…,"calculado":…,"valor":…,"nota":…,"reemplazo":…,"cita":…,"fuente":{…}}],
    "libres":[{"zona":string,"nota":"por qué está o quedaría libre","fuente":{…}}],
    "comercial":{"nombre":string,"cargo":string,"fuente":{…}}|null,
    "noticias":[{"fecha":"DD/MM/AAAA","titulo":string,"url":"https://…"}],"dudas":[string],"contratos_buscados":true|false}}
@@ -57,25 +62,28 @@ const FORMA=`FORMA DE CADA FICHA (un archivo JSON por club, en la carpeta de tra
 - Si de una persona dice TRAYECTORIA YA CARGADA, dejá "recorrido" y "profesion" vacíos: la app los completa con eso y con su fuente. Escribilos solo si encontraste algo nuevo, y en ese caso enteros.
 - Si de un club no sale nada, escribí el archivo igual, con "personas" y las listas de "sponsors" vacías: así cuenta como investigado.
 ${LINK}
-- "hasta" solo si una fuente dice cuándo termina o cuánto dura el contrato, y esa fuente va en el mismo renglón. "calculado": true cuando sale de sumar la duración a la firma. Fin de temporada: diciembre en Sudamérica, junio en Europa. "reemplazo": la marca que ya firmó para después.
-- "valor": el monto tal como lo publica la fuente, con moneda y período.
-- Un contrato sin "hasta" se busca por separado, con el club y la marca (más abajo está cómo). "contratos_buscados": true recién cuando lo hiciste con la indumentaria, el frente, las mangas y la espalda; si no, el club vuelve a salir.
-- Rubros: ${RUBROS.join(' · ')}.`;
-/* cómo se busca un contrato en cada país: [todos juntos, marca por marca]. Así lo escribe la usuaria en Google, y así aparece */
-const BUS={es:[n=>`todos los sponsors que tiene ${n}, cuánto dinero le dejan y cuándo se vencen`,(n,m)=>`contrato ${n} ${m} camiseta`],
- br:[n=>`patrocinadores do ${n}: quanto paga cada um e até quando vai o contrato`,(n,m)=>`contrato ${n} ${m} camisa patrocínio até`],
- pt:[n=>`patrocinadores do ${n}: quanto paga cada um e até quando vai o contrato`,(n,m)=>`contrato ${n} ${m} camisola patrocínio até`],
- en:[n=>`all ${n} shirt sponsors, how much they pay and when each deal expires`,(n,m)=>`${n} ${m} shirt sponsor deal until worth per season`],
- it:[n=>`tutti gli sponsor di maglia di ${n}: quanto pagano e quando scadono i contratti`,(n,m)=>`contratto ${n} ${m} sponsor maglia fino al`],
- fr:[n=>`sponsors maillot ${n}: combien ils paient et fin des contrats`,(n,m)=>`contrat ${n} ${m} sponsor maillot jusqu'en`],
- de:[n=>`${n} Trikotsponsoren: wie viel sie zahlen und bis wann die Verträge laufen`,(n,m)=>`${n} ${m} Trikotsponsor Vertrag bis`],
- nl:[n=>`${n} shirtsponsors: hoeveel betalen ze en tot wanneer lopen de contracten`,(n,m)=>`${n} ${m} shirtsponsor contract tot`],
- el:[n=>`${n} χορηγοί φανέλας: ποσά και λήξη συμβολαίων`,(n,m)=>`${n} ${m} χορηγός φανέλα συμβόλαιο μέχρι`]};
+${CAMPOS}
+- "contratos_buscados": true recién cuando buscaste, de a una (más abajo está cómo), la indumentaria, el frente, las mangas y la espalda. Si no, dejalo en false: esas marcas salen solas en la próxima corrida, antes que los clubes nuevos.`;
+/* cómo se busca un contrato en cada país: [todos juntos, marca por marca, la liga entera]. Así lo escribe la usuaria en Google, y así aparece */
+const BUS={es:[n=>`todos los sponsors que tiene ${n}, cuánto dinero le dejan y cuándo se vencen`,(n,m)=>`contrato ${n} ${m} camiseta`,(l,t)=>`camisetas de la ${l} ${t}: marcas, sponsors, cuánto pagan y hasta cuándo`],
+ br:[n=>`patrocinadores do ${n}: quanto paga cada um e até quando vai o contrato`,(n,m)=>`contrato ${n} ${m} camisa patrocínio até`,(l,t)=>`patrocínios e fornecedores dos clubes do Brasileirão ${l} ${t}: valores e prazo dos contratos`],
+ pt:[n=>`patrocinadores do ${n}: quanto paga cada um e até quando vai o contrato`,(n,m)=>`contrato ${n} ${m} camisola patrocínio até`,(l,t)=>`patrocínios das camisolas da ${l} ${t}: valores e duração dos contratos`],
+ en:[n=>`all ${n} shirt sponsors, how much they pay and when each deal expires`,(n,m)=>`${n} ${m} shirt sponsor deal until worth per season`,(l,t)=>`${l} ${t} shirt sponsors and kit suppliers: value and contract length`],
+ it:[n=>`tutti gli sponsor di maglia di ${n}: quanto pagano e quando scadono i contratti`,(n,m)=>`contratto ${n} ${m} sponsor maglia fino al`,(l,t)=>`sponsor di maglia e sponsor tecnici ${l} ${t}: valore e scadenza dei contratti`],
+ fr:[n=>`sponsors maillot ${n}: combien ils paient et fin des contrats`,(n,m)=>`contrat ${n} ${m} sponsor maillot jusqu'en`,(l,t)=>`sponsors maillot et équipementiers ${l} ${t}: montants et fin des contrats`],
+ de:[n=>`${n} Trikotsponsoren: wie viel sie zahlen und bis wann die Verträge laufen`,(n,m)=>`${n} ${m} Trikotsponsor Vertrag bis`,(l,t)=>`${l} ${t} Trikotsponsoren und Ausrüster: Summen und Vertragslaufzeiten`],
+ nl:[n=>`${n} shirtsponsors: hoeveel betalen ze en tot wanneer lopen de contracten`,(n,m)=>`${n} ${m} shirtsponsor contract tot`,(l,t)=>`${l} ${t} shirtsponsors en kledingsponsors: bedragen en looptijd contracten`],
+ el:[n=>`${n} χορηγοί φανέλας: ποσά και λήξη συμβολαίων`,(n,m)=>`${n} ${m} χορηγός φανέλα συμβόλαιο μέχρι`,(l,t)=>`Super League ${t} χορηγοί φανέλας: ποσά και διάρκεια συμβολαίων`]};
 const LEN={BR:'br',PT:'pt',GB:'en',US:'en',IT:'it',FR:'fr',DE:'de',NL:'nl',BE:'nl',GR:'el'},busDe=c=>BUS[LEN[c.c]||'es'],nomDe=c=>/\(/.test(c.n)?str(c.fn)||c.n:c.n;
-const BUSCAR=`CÓMO BUSCAR UN CONTRATO, siempre en modo "extended": en modo "standard" estas notas no aparecen.
-  1) Todos juntos: suele haber una nota que repasa cada marca, cuánto paga y cuándo vence. Es la primera búsqueda de cada club.
-  2) Los que sigan sin fecha, de a una marca y con pocas palabras, como en Google: «contrato boca cetrogar camiseta». Primero indumentaria y frente; después, mangas y espalda. Los auspiciantes chicos, solo si salen en la primera.
-  A veces el título del resultado ya trae el dato. Usá la nota más nueva: si el contrato ya venció, fijate si renovó o si entró otra marca. El resumen que arma un buscador no es una fuente: va la nota que lo dice. Si dos no coinciden, van las dos: una en el dato y la otra en "nota" o en "dudas".`;
+/* medios que suelen publicar los plazos y los montos */
+const MEDIOS={AR:'El Economista, Marketing Registrado, El Cronista, iProfesional, Marca en Zona, Todo Sobre Camisetas y el diario de la ciudad',BR:'Máquina do Esporte, MKT Esportivo, Lance!, ge, InfoMoney, BNLData y Mantos do Futebol',UY:'El Observador, Ovación y Montevideo Portal',CL:'La Tercera, RedGol, Al Aire Libre y El Mercurio',PY:'ABC Color, Última Hora, D10 e Infonegocios',CO:'La República, Valora Analitik, El Colombiano y P&M',MX:'El Economista, Merca2.0, El Financiero y Expansión',PE:'Gestión, El Comercio, Depor y Mercado Negro',BO:'El Deber, La Razón, Los Tiempos y Diez',VE:'Líder, El Nacional y Banca y Negocios',ES:'2Playbook, Palco23, Marca, Expansión y el diario de la ciudad',IT:'Calcio e Finanza, Sporteconomy y La Gazzetta dello Sport',PT:'ECO, Jornal de Negócios, A Bola, Record y O Jogo',FR:'Sport Buzz Business, Sport Business Club, Sportune y Ecofoot',DE:'Sponsors.de, Kicker, Horizont y Sport Bild',GB:'SportsPro, SportBusiness, Insider Sport y The Athletic',US:'Sports Business Journal, SportsPro y Front Office Sports',NL:'Sponsorreport, SportNEXT, AD y Voetbal International',BE:'Het Laatste Nieuws, Het Nieuwsblad, Sporza y L’Echo',GR:'Gazzetta.gr, Sport24, SDNA y Marketing Week'};
+const BUSCAR=`CÓMO BUSCAR LOS CONTRATOS, SPONSOR POR SPONSOR, siempre en modo "extended": en modo "standard" estas notas no aparecen.
+  1) La liga entera, una vez para todos los clubes de esa liga: una nota que repase marcas, montos y plazos resuelve varios juntos.
+  2) El club: suele haber una nota que repasa cada marca, cuánto paga y cuándo vence.
+  3) Lo que siga sin fecha, DE A UNA MARCA y con pocas palabras, como en Google: «contrato boca cetrogar camiseta». Primero indumentaria y frente; después frente secundario, mangas y espalda; al final, short, medias y las chicas.
+  El título casi nunca dice el plazo: ABRÍ LA NOTA CON LA QUE SE ANUNCIÓ EL ACUERDO, la del club, la de la marca o la de un medio de marketing deportivo. Ahí suele decir «por tres años», «por dos temporadas» o «hasta diciembre de 2027». Si no sale, una vez más con otra palabra: nuevo sponsor, renovó, main sponsor, hasta 2028. Camisetas de todo el mundo: Footy Headlines.
+  Usá la nota más nueva. Si el plazo publicado ya venció y la marca sigue, buscá la renovación; si no está publicada, "hasta" va en null y se cuenta en "nota": «El contrato publicado iba hasta diciembre de 2025 y en 2026 seguía en la camiseta: la renovación no se publicó». Si dice «varios años» sin número, tampoco hay fecha.
+  El resumen que arma un buscador no es una fuente, y un título solo tampoco: va la nota que lo dice. Si dos no coinciden, van las dos: la oficial o la más nueva en el dato y la otra en "nota" o en "dudas". No sirve un acuerdo que es solo del equipo femenino, de otro deporte, del estadio o de un jugador.`;
 /* abre los datos publicados con el código de config/app; devuelve la función que lee cada archivo */
 async function abrir(){let code='';if(A.config&&A.config!==true){const m=fs.readFileSync(A.config,'utf8').match(/"codigo"\s*:\s*"([A-Za-z0-9-]{8,})"/);if(m)code=m[1]}if(!code&&A.codigo)code=A.codigo;code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<8)die('falta --config');
  const V=JSON.parse(fs.readFileSync(path.join(D,'version.json'),'utf8')),km=await wc.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']),bits=await wc.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Buffer.from(V.sal,'base64'),iterations:V.vueltas},km,256),key=await wc.subtle.importKey('raw',bits,'AES-GCM',false,['decrypt']);
@@ -88,10 +96,12 @@ async function lista(){const read=await abrir();
  /* vuelve a la lista a los 75 días, o antes si vence un contrato en los próximos cuatro meses */
  const pronto=c=>{const d=(S[c.id]||{data:{}}).data.data||{};return [d.k,...arr(d.z)].some(x=>x&&x.h&&new Date((x.h+'-28-28').slice(0,10))-Date.now()<120*DIA)};
  const falta=cl.filter(c=>{const t=ult(c);return !t||Date.now()-t>(pronto(c)?30:75)*DIA}).sort((a,b)=>(ult(a)>0)-(ult(b)>0)||ult(a)-ult(b)||rk(a)-rk(b)),hechos=cl.filter(c=>ult(c)).length;
- console.log(`AVANCE: ${hechos} de ${cl.length} clubes con ficha. Pendientes: ${falta.length}.`);if(!falta.length&&!ctFalta(cl,S,spo,rk).length){console.log('NADA PENDIENTE');return}
- const n=Math.max(1,+A.lista||8),car=path.resolve(String(A.carpeta||'fichas')),sinLi=liFalta(cl,G,S,rk);fs.mkdirSync(car,{recursive:true});console.log(`CARPETA: ${car}\nHOY: ${HOY}\n`);console.log(FORMA+'\n'+BUSCAR+'\n');contratos(cl,S,spo,rk,car,M);
- const li=sinLi.filter(x=>!falta.slice(0,n).includes(x.c)).slice(0,4);if(li.length)console.log(`## LINKEDIN PENDIENTE: ${sinLi.length} clubes ya investigados. Estos ${li.length} van primero, antes que los clubes nuevos, y con seis llamadas como mucho
-Una o dos búsquedas por club, con las reglas de "linkedin". No rehagas su ficha: escribí ${path.join(car,'<id>.json')} con esta forma y nada más: {"id":"<id>","linkedin":[{"nombre":"tal como figura acá abajo","url":"https://…"|null,"titulo":…,"seguro":…,"nota":…}]}. Quien no aparece va igual, con "url" null: así no vuelve a salir.
+ const ct=ctFalta(cl,S,spo,rk),N=A.contratos&&A.contratos!==true?Math.max(1,+A.contratos||10):0,n0=Math.max(1,+A.lista||8),n=N?Math.round(n0*Math.max(0,1-ct.length/N)):n0;
+ console.log(`AVANCE: ${hechos} de ${cl.length} clubes con ficha, faltan ${falta.length}. Contratos sin vencimiento por buscar: ${ct.reduce((a,x)=>a+x.l.length,0)}, en ${ct.length} clubes.`);if(!falta.length&&!ct.length){console.log('NADA PENDIENTE');return}
+ if(N)console.log(`EN ESTA CORRIDA: ${ct.length?`primero los contratos de ${plu(Math.min(N,ct.length),'club ya investigado','clubes ya investigados')}`:'no quedan contratos por buscar'}${n?`${ct.length?'; después,':': van'} ${plu(Math.min(n,falta.length),'club nuevo','clubes nuevos')}`:'. Clubes nuevos, ninguno: los contratos van antes'}.`);
+ const car=path.resolve(String(A.carpeta||'fichas')),sinLi=liFalta(cl,G,S,rk);fs.mkdirSync(car,{recursive:true});console.log(`CARPETA: ${car}\nHOY: ${HOY}\n`);console.log((n?FORMA+'\n':'')+BUSCAR+'\n');contratos(ct,N,car,M,!n);
+ const li=sinLi.filter(x=>!falta.slice(0,n).includes(x.c)).slice(0,4);if(li.length)console.log(`## LINKEDIN PENDIENTE: ${sinLi.length} clubes ya investigados. Estos ${li.length} van ${ct.length&&N?'después de los contratos y ':''}antes que los clubes nuevos, con cinco llamadas como mucho
+${n?'Con las reglas de "linkedin"':LINK.replace('- "linkedin": la','La')+'\n'}${n?'. ':''}No rehagas su ficha: escribí ${path.join(car,'<id>.json')} con esta forma y nada más: {"id":"<id>","linkedin":[{"nombre":"tal como figura acá abajo","url":"https://…"|null,"titulo":…,"seguro":…,"nota":…}]}. Quien no aparece va igual, con "url" null: así no vuelve a salir.
 Guardalos juntos, en un solo control: --clubes ${li.map(x=>x.c.id).join(',')}
 ${li.map(x=>`- ${x.c.id} | ${x.c.n}: ${x.l.map(p=>`${p.n} (${p.q})`).join('; ')}`).join('\n')}\n`)
  for(const c of falta.slice(0,n)){const l=(L.clubs[c.id]||{}).data||{},p=(L.perfil[c.id]||{}).data||{},b=spo.c[c.id]||{},o=[],u=x=>spo.u[x.s]?` [${spo.u[x.s][0]}, ${spo.u[x.s][2]}]`:'',r=x=>`${x.n}${x.h?` hasta ${x.h}`:''}${x.v?`, ${x.v}`:''}${x.o?` (${x.o})`:''}`;
@@ -103,7 +113,7 @@ ${li.map(x=>`- ${x.c.id} | ${x.c.n}: ${x.l.map(p=>`${p.n} (${p.q})`).join('; ')}
   /* la trayectoria que ya está en la base: la app la suma sola a la ficha, así que no hace falta volver a buscarla */
   for(const x of arr((M.bio||{})[c.id])){const d=x.data||{};o.push(`TRAYECTORIA YA CARGADA de ${x.n} (${str(d.cargo)}${d.desde?`, desde ${str(d.desde)}`:''}): ${str(d.resumen)}${arr(d.dudas).length?` DUDA: ${arr(d.dudas).join(' ')}`:''} [${arr(d.fuentes).map(y=>str(y.titulo)).join('; ')}]`)}
   const prev=(S[c.id]||{data:{}}).data.data;if(prev)o.push(`Sponsors de la ficha anterior: ${[prev.k?`indumentaria ${r(prev.k)}`:'',...arr(prev.z).map(x=>`${ZN[x.z]} ${r(x)}`)].filter(Boolean).join(' · ')}`);
-  o.push(`Camiseta según la base (${b.t||'sin temporada'}): ${[b.k?`indumentaria ${r(b.k)}${u(b.k)}`:'indumentaria sin datos',...arr(b.z).map(x=>`${ZN[x.z]} ${r(x)}`),...arr(b.l).map(x=>`${ZN[x.z]} LIBRE: ${x.o}`)].join(' · ')}`,`Sus contratos, todos juntos: «${busDe(c)[0](nomDe(c))}». De a una marca: «${busDe(c)[1](nomDe(c),'<marca>')}»`,`Escribí: ${path.join(car,c.id+'.json')}\n`);console.log(o.join('\n'))}}
+  o.push(`Camiseta según la base (${b.t||'sin temporada'}): ${[b.k?`indumentaria ${r(b.k)}${u(b.k)}`:'indumentaria sin datos',...arr(b.z).map(x=>`${ZN[x.z]} ${r(x)}`),...arr(b.l).map(x=>`${ZN[x.z]} LIBRE: ${x.o}`)].join(' · ')}`,`Sus contratos, todos juntos: «${busDe(c)[0](nomDe(c))}». De a una marca: «${busDe(c)[1](nomDe(c),'<marca>')}». Medios: ${MEDIOS[c.c]||'el sitio del club y la prensa local'}`,`Escribí: ${path.join(car,c.id+'.json')}\n`);console.log(o.join('\n'))}}
 /* la misma marca, aunque una fuente la escriba más larga: igual que mIgual() en js/sponsors.js */
 const mTok=n=>norm(n).replace(/\(.*?\)/g,' ').replace(/\.(sport|news|com|live|ar|pt)\b/g,' ').split(/[^a-z0-9]+/).filter(w=>w&&!/^(the|group|gruppe|grupo|online|banco|bank|de|del|la|el)$/.test(w));
 const mIgual=(a,b)=>{const A=mTok(a),B=mTok(b);if(!A.length||!B.length)return norm(a)===norm(b);const [s,l]=A.length<=B.length?[A,B]:[B,A];return s.every(w=>l.includes(w))};
@@ -112,15 +122,20 @@ function sinFecha(d,b){d=d||{};b=b||{};const z=arr(d.z),zs=new Set(z.map(x=>x.z)
  return [...(k?[{...k,z:'k'}]:[]),...z,...arr(b.z).filter(x=>!zs.has(x.z)&&!z.some(y=>mIgual(y.n,x.n)))].filter(x=>str(x.n)&&!x.h&&!con.some(y=>mIgual(y.n,x.n)&&(y.z===x.z||y.z==='x')))}
 /* clubes ya investigados con contratos sin fecha que todavía no se buscaron marca por marca, o que se buscaron hace más de 60 días */
 function ctFalta(cl,S,spo,rk){return cl.filter(c=>S[c.id]).map(c=>{const d=S[c.id].data.data||{};return {c,d,l:Date.now()-(Date.parse(d.b)||0)>60*DIA?sinFecha(d,spo.c[c.id]):[]}}).filter(x=>x.l.length).sort((a,b)=>!!a.d.b-!!b.d.b||rk(a.c)-rk(b.c))}
-function contratos(cl,S,spo,rk,car,M){const t=ctFalta(cl,S,spo,rk),n=A.contratos&&A.contratos!==true?+A.contratos:0,l=t.slice(0,n);if(!t.length){console.log('CONTRATOS SIN VENCIMIENTO: ya se buscaron todos.\n');return}
- console.log(`## CONTRATOS SIN VENCIMIENTO: ${t.reduce((a,x)=>a+x.l.length,0)} en ${t.length} clubes ya investigados.${l.length?` En esta corrida van estos ${l.length}, con cinco llamadas por club como mucho.`:' Para verlos: --contratos 7.'}`);if(!l.length){console.log('');return}
+/* la temporada que se escribe en la búsqueda de la liga: el año, o «2026/27» donde se juega de agosto a mayo */
+const tempDe=c=>/^(AR|BO|BR|CL|CO|PY|PE|UY|VE|US)$/.test(c.c)?+HOY.slice(5,7)<4?`${+HOY.slice(0,4)-1} y ${HOY.slice(0,4)}`:HOY.slice(0,4):+HOY.slice(5,7)>6?`${HOY.slice(0,4)}/${String(+HOY.slice(2,4)+1).padStart(2,'0')}`:`${+HOY.slice(0,4)-1}/${HOY.slice(2,4)}`;
+function contratos(t,n,car,M,cam){const l=t.slice(0,n);if(!t.length){console.log('CONTRATOS SIN VENCIMIENTO: ya se buscaron todos.\n');return}
+ console.log(`## CONTRATOS SIN VENCIMIENTO: ${t.reduce((a,x)=>a+x.l.length,0)} en ${t.length} clubes ya investigados.${l.length?` En esta corrida van estos ${l.length}, en este orden y con once llamadas por club como mucho, entre búsquedas y notas abiertas. Lo que sobra de uno pasa al siguiente.`:' Para verlos: --contratos 10.'}`);if(!l.length){console.log('');return}
  console.log(`No rehagas la ficha: escribí ${path.join(car,'<id>.json')} con esta forma y nada más (si el club también está en LINKEDIN PENDIENTE, en el mismo archivo):
-{"id":"<id>","contratos":[{"zona":"indumentaria|frente|mangas|…","marca":"tal como figura acá abajo","rubro":…,"desde":…,"hasta":…,"calculado":…,"valor":…,"nota":…,"reemplazo":…,"fuente":{…}}],
+{"id":"<id>","contratos":[{"zona":"indumentaria|frente|mangas|…","marca":"tal como figura acá abajo","rubro":…,"desde":…,"hasta":…,"calculado":…,"valor":…,"nota":…,"reemplazo":…,"cita":"frase exacta de la nota que dice el plazo o el monto","fuente":{…}}],
  "ya_no_estan":["marca que dejó la camiseta, según una fuente"],"noticias":[…],"dudas":["las que tiene y siguen valiendo, más las nuevas"]}
-- En "contratos" va solo lo que encontraste, con su fuente: un vencimiento, un monto, una renovación o una marca nueva. Lo que no aparece queda como está. Si no salió nada, va vacío: el club cuenta como buscado.
-- Guardalos con --config <archivo> --clubes ${l.map(x=>x.c.id).join(',')}`);
+- En "contratos" va solo lo que encontraste, con su fuente: un vencimiento, un monto, una renovación, un plazo sin número o una marca nueva. Lo que no aparece queda como está.
+- "dudas" reemplaza a la lista anterior. Las marcas de las que no salió nada van juntas en una sola, con el día en que las buscaste.
+- Si no salió nada, "contratos" va vacío: el club cuenta como buscado. Si no llegaste a buscar sus marcas principales, no escribas el archivo: vuelve a salir en la próxima corrida.
+- Guardalos con --config <archivo> --clubes <los que terminaste, separados por comas>${cam?'\n'+CAMPOS:''}`);
+ const lg=[...new Map(l.map(x=>[x.c.dv,x.c])).values()];console.log(`Ligas de esta tanda: ${lg.map(c=>`«${busDe(c)[2](M.divs[c.dv].name+(LEN[c.c]?'':` de ${M.countries[c.c].name}`),tempDe(c))}»`).join('  ')}\nDónde suele salir: ${[...new Set(l.map(x=>x.c.c))].map(k=>`${M.countries[k].name}: el sitio del club, ${MEDIOS[k]||'la prensa local'}`).join('. ')}.`);
  for(const {c,d,l:p} of l)console.log(`- ${c.id} | ${nomDe(c)}, ${M.countries[c.c].name}: ${p.map(x=>`${ZN[x.z]||x.z} ${x.n}${x.r?` (${x.r})`:''}${x.d?`, desde ${x.d}`:''}${x.v?`, ${x.v}`:''}`).join(' · ')}
-  1) «${busDe(c)[0](nomDe(c))}»  2) «${busDe(c)[1](nomDe(c),'<marca>')}»${arr(d.q).length?`\n  Dudas que tiene: ${arr(d.q).join(' | ')}`:''}`);console.log('')}
+  2) «${busDe(c)[0](nomDe(c))}»  3) «${busDe(c)[1](nomDe(c),'<marca>')}»${arr(d.q).length?`\n  Dudas que tiene: ${arr(d.q).join(' | ')}`:''}`);console.log('')}
 /* a quién le falta el enlace: las personas de la ficha y quien lleva lo comercial */
 function liFalta(cl,G,S,rk){return cl.filter(c=>G[c.id]).map(c=>{const d=G[c.id].data.data||{},ya=arr(d.li),com=((S[c.id]||{data:{}}).data.data||{}).com,l=arr(d.personas).map(p=>{const q=p.data||{},t=arr((q.profesion||{}).trabajo).map(x=>str(x.d)||str(x.que)).find(Boolean);return {n:str(q.nombre)||str(p.n),q:[str(q.cargo),t].filter(Boolean).join('; fuera del club: ')}});
  if(com&&str(com.n)&&!l.some(x=>misma(x.n,com.n)))l.push({n:str(com.n),q:str(com.r)});return {c,l:l.filter(x=>x.n&&!ya.some(y=>y&&misma(y.n,x.n)))}}).filter(x=>x.l.length).sort((a,b)=>rk(a.c)-rk(b.c))}
@@ -142,9 +157,12 @@ const FE=s=>/^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(s))?str(s):'',PR=h=>({4:'a',7:'
 const DMA=s=>{s=str(s);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.split('-').reverse().join('/'):/^\d{2}\/\d{2}\/\d{4}$/.test(s)?s:''};
 const ZID=z=>{z=norm(z);return /secund|segund|terc|clavicul|pecho sup|hombro/.test(z)?'f2':/frente|pecho|principal/.test(z)?'f':/lateral|costado/.test(z)?'l':/manga/.test(z)?'m':/espalda/.test(z)?'e':/short|pantalon/.test(z)?'s':/media/.test(z)?'d':'x'};
 const U=x=>x&&web(x.url)?[T(x.titulo,120)||new URL(web(x.url)).hostname,web(x.url),FE(x.fecha)||HOY]:null;
-/* un contrato: {marca,rubro,desde,hasta,calculado,valor,nota,reemplazo,fuente} */
+/* la frase que respalda la fecha: si no es calculada tiene que nombrar el año; si es calculada, una duración */
+const DUR=/\d|\b(una?|uno|dos|tres|cuatro|cinco|seis|siete|ocho|diez|um|uma|dois|duas|três|quatro|sete|oito|dez|one|two|three|four|five|six|seven|ten|due|quattro|cinque|un|une|deux|trois|quatre|cinq|eine?[mnrs]?|zwei|drei|vier|fünf|een|één|twee|drie|vijf|próxim[ao]s?|next|nächsten?)\b[^.]{0,30}?(año|ano|temporada|mes|year|season|month|ann[oi]|stagion|\bans?\b|saison|jahr|jaar|seizoen)|\banual|bienal|trienal|triennal|quinquen|fin(al)? de (la |el )?(temporada|año)|(fim|final) d[aoe] (temporada|ano)|end of (the|this|next) (season|year)|fine (della )?stagione|fin de (la )?saison|saisonende|ende der saison|einde (van het )?seizoen|διετ|τριετ|τετραετ|πενταετ|δύο|τρία|τέσσερα|πέντε|ετή/i;
+const citaMal=(h,calc,c)=>!c?'falta "cita", la frase de la nota que dice el plazo':calc?DUR.test(c)?'':`la frase no dice cuánto dura: «${c.slice(0,90)}»`:c.includes(h.slice(0,4))||new RegExp(`\\b\\d{2,4}\\s?[/-]\\s?${h.slice(2,4)}\\b`).test(c)?'':`la frase no nombra ${h.slice(0,4)}: «${c.slice(0,90)}». Si la fecha sale de sumar años, va "calculado": true`;
+/* un contrato: {marca,rubro,desde,hasta,calculado,valor,nota,reemplazo,cita,fuente} */
 function unCt(x,z,av){const n=T(x&&x.marca,60);if(!n||/^(sin |ningun|no tiene|vacante|libre)/i.test(n))return null;const o={...(z?{z}:{}),n},u=U(x.fuente),rb=RUBROS.find(r=>norm(r)===norm(x.rubro));if(z&&rb)o.r=rb;if(/^\d{4}/.test(str(x.desde)))o.d=str(x.desde).slice(0,4);const h=FE(x.hasta);
- if(h&&!u)av.push(`${n}: «hasta» sin fuente; se guarda sin fecha`);else if(h){o.h=h;o.p=x.calculado===true?'c':PR(h)}if(str(x.valor))o.v=T(x.valor,80);if(str(x.nota))o.o=T(x.nota,180);if(str(x.reemplazo))o.x=T(x.reemplazo,120);if(u)o.u=u;return o}
+ const cm=h&&u?citaMal(h,x.calculado===true,str(x.cita)):'';if(h&&!u)av.push(`${n}: «hasta» sin fuente; se guarda sin fecha`);else if(cm)av.push(`${n}: ${cm}. Se guarda sin fecha`);else if(h){o.h=h;o.p=x.calculado===true?'c':PR(h)}if(str(x.valor))o.v=T(x.valor,80);if(str(x.nota))o.o=T(x.nota,180);if(str(x.reemplazo))o.x=T(x.reemplazo,120);if(u)o.u=u;return o}
 const noti=l=>arr(l).filter(x=>x&&str(x.titulo)&&web(x.url)).slice(0,6).map(x=>({f:DMA(x.fecha),t:T(x.titulo,140),u:web(x.url)}));
 /* suma a la ficha de sponsors que ya está lo que apareció al buscar marca por marca; b deja dicho cuándo se buscó.
    Si la ficha trae un lugar, la app ya no muestra las marcas que la base (bs) tiene ahí: por eso, al sumar un lugar nuevo, entran todas */
@@ -182,5 +200,5 @@ async function revisar(){const car=path.resolve(String(A.revisar)),out=path.join
   if(F.sponsors){const o=(S[id]||{data:{}}).data.data,va=x=>!(x&&(x.k||arr(x.z).length||arr(x.l).length));if(va(F.sponsors)&&!va(o)){F.sponsors={...o,z:arr(o.z),l:arr(o.l)};av.push('la camiseta vino vacía: queda la de la ficha anterior')}
    put('sponsors',F.sponsors,S);nh+=[F.sponsors.k,...F.sponsors.z].filter(x=>x&&x.h).length}n++;if(Array.isArray(j.personas))nl+=F.li.filter(x=>x.u).length;
   console.log(`${id}: ${F.personas.length} personas${Array.isArray(j.personas)?'':' (falta el campo «personas»)'}${F.sponsors?'':' (falta el campo «sponsors»)'}, ${F.sponsors?F.sponsors.z.length+(F.sponsors.k?1:0):0} contratos${av.length?`\n   - ${[...new Set(av)].join('\n   - ')}`:''}`)}
- fs.writeFileSync(path.join(out,'manifiesto.json'),JSON.stringify(man));console.log(`LISTO: ${n} clubes, ${np} personas, ${nh} vencimientos con fuente, ${nl} enlaces de LinkedIn. Archivos para la base: ${path.join(out,'manifiesto.json')}`)}
+ fs.writeFileSync(path.join(out,'manifiesto.json'),JSON.stringify(man));console.log(`LISTO: ${plu(n,'club','clubes')}, ${plu(np,'persona','personas')}, ${nh} vencimientos con fuente, ${nl} enlaces de LinkedIn. Archivos para la base: ${path.join(out,'manifiesto.json')}`)}
 if(A.revisar)await revisar();else if(A.lista)await lista();else die('usá --lista o --revisar (ver la cabecera del archivo)');
