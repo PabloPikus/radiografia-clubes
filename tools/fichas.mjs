@@ -6,10 +6,12 @@
 // 2) Control: lee los <id>.json de la carpeta, saca lo que no corresponde y deja en <carpeta>/db los documentos y manifiesto.json:
 //      node tools/fichas.mjs --revisar <carpeta> [--clubes ar-boca,ar-river] [--gente <copia>] [--sponsors <copia>]
 //    Con --clubes, solo esos: así una segunda tanda no vuelve a escribir lo que ya se guardó.
+// 3) Contratos sin vencimiento de los clubes ya investigados: --lista … --contratos 7 agrega los próximos siete clubes, con las búsquedas armadas.
+//    Se buscan por club y por marca («contrato boca cetrogar camiseta»); lo que sale va en {"id","contratos":[…]} y --revisar, con --config, lo suma a la ficha que ya está.
 //
 // Colecciones que alimenta:
 //   gente/<club>    {id,at,by,data:{personas:[{n,k,at,data:{…}}],li:[{n,u,t,s,o,at}]}}      (data: la misma forma que limpiaG() en js/gente.js; li: su perfil de LinkedIn según el buscador, ver linkDe())
-//   sponsors/<club> {id,at,by,data:{t,k:{…},z:[{z,n,r,d,h,p,v,o,x,u}],l:[{z,o,u}],com:{n,r,u},nw:[{f,t,u}],q:[]}}   (ver js/sponsors.js)
+//   sponsors/<club> {id,at,by,data:{t,k:{…},z:[{z,n,r,d,h,p,v,o,x,u}],l:[{z,o,u}],com:{n,r,u},nw:[{f,t,u}],q:[],b}}   (ver js/sponsors.js; b: día en que se buscó marca por marca)
 import fs from 'node:fs';import path from 'node:path';import zlib from 'node:zlib';import {webcrypto as wc} from 'node:crypto';import {fileURLToPath} from 'node:url';
 const R=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),D=path.join(R,'data');
 const A={};for(let i=2;i<process.argv.length;i++){const k=process.argv[i];if(k.startsWith('--')){const v=process.argv[i+1];if(v&&!v.startsWith('--')){A[k.slice(2)]=v;i++}else A[k.slice(2)]=true}}
@@ -50,17 +52,35 @@ const FORMA=`FORMA DE CADA FICHA (un archivo JSON por club, en la carpeta de tra
    "camiseta":[{"zona":"frente|frente secundario|lateral|mangas|espalda|short|medias|otro","marca":string,"rubro":"uno de la lista"|null,"desde":…,"hasta":…,"calculado":…,"valor":…,"nota":…,"reemplazo":…,"fuente":{…}}],
    "libres":[{"zona":string,"nota":"por qué está o quedaría libre","fuente":{…}}],
    "comercial":{"nombre":string,"cargo":string,"fuente":{…}}|null,
-   "noticias":[{"fecha":"DD/MM/AAAA","titulo":string,"url":"https://…"}],"dudas":[string]}}
+   "noticias":[{"fecha":"DD/MM/AAAA","titulo":string,"url":"https://…"}],"dudas":[string],"contratos_buscados":true|false}}
 - Listas de hasta 6 elementos (12 en fuentes y camiseta), frases cortas, español rioplatense. Lo que no encuentres va en null o []: no completes con suposiciones.
 - Si de una persona dice TRAYECTORIA YA CARGADA, dejá "recorrido" y "profesion" vacíos: la app los completa con eso y con su fuente. Escribilos solo si encontraste algo nuevo, y en ese caso enteros.
 - Si de un club no sale nada, escribí el archivo igual, con "personas" y las listas de "sponsors" vacías: así cuenta como investigado.
 ${LINK}
 - "hasta" solo si una fuente dice cuándo termina o cuánto dura el contrato, y esa fuente va en el mismo renglón. "calculado": true cuando sale de sumar la duración a la firma. Fin de temporada: diciembre en Sudamérica, junio en Europa. "reemplazo": la marca que ya firmó para después.
 - "valor": el monto tal como lo publica la fuente, con moneda y período.
+- Un contrato sin "hasta" se busca por separado, con el club y la marca (más abajo está cómo). "contratos_buscados": true recién cuando lo hiciste con la indumentaria, el frente, las mangas y la espalda; si no, el club vuelve a salir.
 - Rubros: ${RUBROS.join(' · ')}.`;
-async function lista(){let code='';if(A.config&&A.config!==true){const m=fs.readFileSync(A.config,'utf8').match(/"codigo"\s*:\s*"([A-Za-z0-9-]{8,})"/);if(m)code=m[1]}if(!code&&A.codigo)code=A.codigo;code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<8)die('falta --config');
+/* cómo se busca un contrato en cada país: [todos juntos, marca por marca]. Así lo escribe la usuaria en Google, y así aparece */
+const BUS={es:[n=>`todos los sponsors que tiene ${n}, cuánto dinero le dejan y cuándo se vencen`,(n,m)=>`contrato ${n} ${m} camiseta`],
+ br:[n=>`patrocinadores do ${n}: quanto paga cada um e até quando vai o contrato`,(n,m)=>`contrato ${n} ${m} camisa patrocínio até`],
+ pt:[n=>`patrocinadores do ${n}: quanto paga cada um e até quando vai o contrato`,(n,m)=>`contrato ${n} ${m} camisola patrocínio até`],
+ en:[n=>`all ${n} shirt sponsors, how much they pay and when each deal expires`,(n,m)=>`${n} ${m} shirt sponsor deal until worth per season`],
+ it:[n=>`tutti gli sponsor di maglia di ${n}: quanto pagano e quando scadono i contratti`,(n,m)=>`contratto ${n} ${m} sponsor maglia fino al`],
+ fr:[n=>`sponsors maillot ${n}: combien ils paient et fin des contrats`,(n,m)=>`contrat ${n} ${m} sponsor maillot jusqu'en`],
+ de:[n=>`${n} Trikotsponsoren: wie viel sie zahlen und bis wann die Verträge laufen`,(n,m)=>`${n} ${m} Trikotsponsor Vertrag bis`],
+ nl:[n=>`${n} shirtsponsors: hoeveel betalen ze en tot wanneer lopen de contracten`,(n,m)=>`${n} ${m} shirtsponsor contract tot`],
+ el:[n=>`${n} χορηγοί φανέλας: ποσά και λήξη συμβολαίων`,(n,m)=>`${n} ${m} χορηγός φανέλα συμβόλαιο μέχρι`]};
+const LEN={BR:'br',PT:'pt',GB:'en',US:'en',IT:'it',FR:'fr',DE:'de',NL:'nl',BE:'nl',GR:'el'},busDe=c=>BUS[LEN[c.c]||'es'],nomDe=c=>/\(/.test(c.n)?str(c.fn)||c.n:c.n;
+const BUSCAR=`CÓMO BUSCAR UN CONTRATO, siempre en modo "extended": en modo "standard" estas notas no aparecen.
+  1) Todos juntos: suele haber una nota que repasa cada marca, cuánto paga y cuándo vence. Es la primera búsqueda de cada club.
+  2) Los que sigan sin fecha, de a una marca y con pocas palabras, como en Google: «contrato boca cetrogar camiseta». Primero indumentaria y frente; después, mangas y espalda. Los auspiciantes chicos, solo si salen en la primera.
+  A veces el título del resultado ya trae el dato. Usá la nota más nueva: si el contrato ya venció, fijate si renovó o si entró otra marca. El resumen que arma un buscador no es una fuente: va la nota que lo dice. Si dos no coinciden, van las dos: una en el dato y la otra en "nota" o en "dudas".`;
+/* abre los datos publicados con el código de config/app; devuelve la función que lee cada archivo */
+async function abrir(){let code='';if(A.config&&A.config!==true){const m=fs.readFileSync(A.config,'utf8').match(/"codigo"\s*:\s*"([A-Za-z0-9-]{8,})"/);if(m)code=m[1]}if(!code&&A.codigo)code=A.codigo;code=String(code).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<8)die('falta --config');
  const V=JSON.parse(fs.readFileSync(path.join(D,'version.json'),'utf8')),km=await wc.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']),bits=await wc.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Buffer.from(V.sal,'base64'),iterations:V.vueltas},km,256),key=await wc.subtle.importKey('raw',bits,'AES-GCM',false,['decrypt']);
- const read=async k=>{const b=fs.readFileSync(path.join(D,k+'.bin'));return JSON.parse(zlib.gunzipSync(Buffer.from(await wc.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key,b.subarray(12)))))};
+ return async k=>{const b=fs.readFileSync(path.join(D,k+'.bin'));return JSON.parse(zlib.gunzipSync(Buffer.from(await wc.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key,b.subarray(12)))))}}
+async function lista(){const read=await abrir();
  const B=await read('base'),L=await read('live'),G=docs(A.gente),S=docs(A.sponsors),E=docs(A.estado),M=B.meta,spo=(M.spo||{c:{},u:[]});
  const est={...L.estado,...Object.fromEntries(Object.entries(E).map(([k,x])=>[k,x.data]))};
  const cl=B.clubs.filter(c=>!M.divs[c.dv].asc),rk=c=>{const p=PRIM.indexOf(c.id),o=ORDEN.indexOf(c.dv);return p>=0?p:100+(o<0?99:o)*100+(c.s26&&c.s26.pos||60)};
@@ -68,8 +88,8 @@ async function lista(){let code='';if(A.config&&A.config!==true){const m=fs.read
  /* vuelve a la lista a los 75 días, o antes si vence un contrato en los próximos cuatro meses */
  const pronto=c=>{const d=(S[c.id]||{data:{}}).data.data||{};return [d.k,...arr(d.z)].some(x=>x&&x.h&&new Date((x.h+'-28-28').slice(0,10))-Date.now()<120*DIA)};
  const falta=cl.filter(c=>{const t=ult(c);return !t||Date.now()-t>(pronto(c)?30:75)*DIA}).sort((a,b)=>(ult(a)>0)-(ult(b)>0)||ult(a)-ult(b)||rk(a)-rk(b)),hechos=cl.filter(c=>ult(c)).length;
- console.log(`AVANCE: ${hechos} de ${cl.length} clubes con ficha. Pendientes: ${falta.length}.`);if(!falta.length){console.log('NADA PENDIENTE');return}
- const n=Math.max(1,+A.lista||8),car=path.resolve(String(A.carpeta||'fichas')),sinLi=liFalta(cl,G,S,rk);fs.mkdirSync(car,{recursive:true});console.log(`CARPETA: ${car}\nHOY: ${HOY}\n`);console.log(FORMA+'\n');
+ console.log(`AVANCE: ${hechos} de ${cl.length} clubes con ficha. Pendientes: ${falta.length}.`);if(!falta.length&&!ctFalta(cl,S,spo,rk).length){console.log('NADA PENDIENTE');return}
+ const n=Math.max(1,+A.lista||8),car=path.resolve(String(A.carpeta||'fichas')),sinLi=liFalta(cl,G,S,rk);fs.mkdirSync(car,{recursive:true});console.log(`CARPETA: ${car}\nHOY: ${HOY}\n`);console.log(FORMA+'\n'+BUSCAR+'\n');contratos(cl,S,spo,rk,car,M);
  const li=sinLi.filter(x=>!falta.slice(0,n).includes(x.c)).slice(0,4);if(li.length)console.log(`## LINKEDIN PENDIENTE: ${sinLi.length} clubes ya investigados. Estos ${li.length} van primero, antes que los clubes nuevos, y con seis llamadas como mucho
 Una o dos búsquedas por club, con las reglas de "linkedin". No rehagas su ficha: escribí ${path.join(car,'<id>.json')} con esta forma y nada más: {"id":"<id>","linkedin":[{"nombre":"tal como figura acá abajo","url":"https://…"|null,"titulo":…,"seguro":…,"nota":…}]}. Quien no aparece va igual, con "url" null: así no vuelve a salir.
 Guardalos juntos, en un solo control: --clubes ${li.map(x=>x.c.id).join(',')}
@@ -83,7 +103,24 @@ ${li.map(x=>`- ${x.c.id} | ${x.c.n}: ${x.l.map(p=>`${p.n} (${p.q})`).join('; ')}
   /* la trayectoria que ya está en la base: la app la suma sola a la ficha, así que no hace falta volver a buscarla */
   for(const x of arr((M.bio||{})[c.id])){const d=x.data||{};o.push(`TRAYECTORIA YA CARGADA de ${x.n} (${str(d.cargo)}${d.desde?`, desde ${str(d.desde)}`:''}): ${str(d.resumen)}${arr(d.dudas).length?` DUDA: ${arr(d.dudas).join(' ')}`:''} [${arr(d.fuentes).map(y=>str(y.titulo)).join('; ')}]`)}
   const prev=(S[c.id]||{data:{}}).data.data;if(prev)o.push(`Sponsors de la ficha anterior: ${[prev.k?`indumentaria ${r(prev.k)}`:'',...arr(prev.z).map(x=>`${ZN[x.z]} ${r(x)}`)].filter(Boolean).join(' · ')}`);
-  o.push(`Camiseta según la base (${b.t||'sin temporada'}): ${[b.k?`indumentaria ${r(b.k)}${u(b.k)}`:'indumentaria sin datos',...arr(b.z).map(x=>`${ZN[x.z]} ${r(x)}`),...arr(b.l).map(x=>`${ZN[x.z]} LIBRE: ${x.o}`)].join(' · ')}`,`Escribí: ${path.join(car,c.id+'.json')}\n`);console.log(o.join('\n'))}}
+  o.push(`Camiseta según la base (${b.t||'sin temporada'}): ${[b.k?`indumentaria ${r(b.k)}${u(b.k)}`:'indumentaria sin datos',...arr(b.z).map(x=>`${ZN[x.z]} ${r(x)}`),...arr(b.l).map(x=>`${ZN[x.z]} LIBRE: ${x.o}`)].join(' · ')}`,`Sus contratos, todos juntos: «${busDe(c)[0](nomDe(c))}». De a una marca: «${busDe(c)[1](nomDe(c),'<marca>')}»`,`Escribí: ${path.join(car,c.id+'.json')}\n`);console.log(o.join('\n'))}}
+/* la misma marca, aunque una fuente la escriba más larga: igual que mIgual() en js/sponsors.js */
+const mTok=n=>norm(n).replace(/\(.*?\)/g,' ').replace(/\.(sport|news|com|live|ar|pt)\b/g,' ').split(/[^a-z0-9]+/).filter(w=>w&&!/^(the|group|gruppe|grupo|online|banco|bank|de|del|la|el)$/.test(w));
+const mIgual=(a,b)=>{const A=mTok(a),B=mTok(b);if(!A.length||!B.length)return norm(a)===norm(b);const [s,l]=A.length<=B.length?[A,B]:[B,A];return s.every(w=>l.includes(w))};
+/* contratos sin vencimiento, tal como los ve la usuaria: los de la ficha y, de la base, los lugares que la ficha no trae (ver spoDe() en js/sponsors.js) */
+function sinFecha(d,b){d=d||{};b=b||{};const z=arr(d.z),zs=new Set(z.map(x=>x.z)),k=d.k||b.k,con=[...arr(b.z),...(b.k?[{...b.k,z:'k'}]:[])].filter(y=>y.h);
+ return [...(k?[{...k,z:'k'}]:[]),...z,...arr(b.z).filter(x=>!zs.has(x.z)&&!z.some(y=>mIgual(y.n,x.n)))].filter(x=>str(x.n)&&!x.h&&!con.some(y=>mIgual(y.n,x.n)&&(y.z===x.z||y.z==='x')))}
+/* clubes ya investigados con contratos sin fecha que todavía no se buscaron marca por marca, o que se buscaron hace más de 60 días */
+function ctFalta(cl,S,spo,rk){return cl.filter(c=>S[c.id]).map(c=>{const d=S[c.id].data.data||{};return {c,d,l:Date.now()-(Date.parse(d.b)||0)>60*DIA?sinFecha(d,spo.c[c.id]):[]}}).filter(x=>x.l.length).sort((a,b)=>!!a.d.b-!!b.d.b||rk(a.c)-rk(b.c))}
+function contratos(cl,S,spo,rk,car,M){const t=ctFalta(cl,S,spo,rk),n=A.contratos&&A.contratos!==true?+A.contratos:0,l=t.slice(0,n);if(!t.length){console.log('CONTRATOS SIN VENCIMIENTO: ya se buscaron todos.\n');return}
+ console.log(`## CONTRATOS SIN VENCIMIENTO: ${t.reduce((a,x)=>a+x.l.length,0)} en ${t.length} clubes ya investigados.${l.length?` En esta corrida van estos ${l.length}, con cinco llamadas por club como mucho.`:' Para verlos: --contratos 7.'}`);if(!l.length){console.log('');return}
+ console.log(`No rehagas la ficha: escribí ${path.join(car,'<id>.json')} con esta forma y nada más (si el club también está en LINKEDIN PENDIENTE, en el mismo archivo):
+{"id":"<id>","contratos":[{"zona":"indumentaria|frente|mangas|…","marca":"tal como figura acá abajo","rubro":…,"desde":…,"hasta":…,"calculado":…,"valor":…,"nota":…,"reemplazo":…,"fuente":{…}}],
+ "ya_no_estan":["marca que dejó la camiseta, según una fuente"],"noticias":[…],"dudas":["las que tiene y siguen valiendo, más las nuevas"]}
+- En "contratos" va solo lo que encontraste, con su fuente: un vencimiento, un monto, una renovación o una marca nueva. Lo que no aparece queda como está. Si no salió nada, va vacío: el club cuenta como buscado.
+- Guardalos con --config <archivo> --clubes ${l.map(x=>x.c.id).join(',')}`);
+ for(const {c,d,l:p} of l)console.log(`- ${c.id} | ${nomDe(c)}, ${M.countries[c.c].name}: ${p.map(x=>`${ZN[x.z]||x.z} ${x.n}${x.r?` (${x.r})`:''}${x.d?`, desde ${x.d}`:''}${x.v?`, ${x.v}`:''}`).join(' · ')}
+  1) «${busDe(c)[0](nomDe(c))}»  2) «${busDe(c)[1](nomDe(c),'<marca>')}»${arr(d.q).length?`\n  Dudas que tiene: ${arr(d.q).join(' | ')}`:''}`);console.log('')}
 /* a quién le falta el enlace: las personas de la ficha y quien lleva lo comercial */
 function liFalta(cl,G,S,rk){return cl.filter(c=>G[c.id]).map(c=>{const d=G[c.id].data.data||{},ya=arr(d.li),com=((S[c.id]||{data:{}}).data.data||{}).com,l=arr(d.personas).map(p=>{const q=p.data||{},t=arr((q.profesion||{}).trabajo).map(x=>str(x.d)||str(x.que)).find(Boolean);return {n:str(q.nombre)||str(p.n),q:[str(q.cargo),t].filter(Boolean).join('; fuera del club: ')}});
  if(com&&str(com.n)&&!l.some(x=>misma(x.n,com.n)))l.push({n:str(com.n),q:str(com.r)});return {c,l:l.filter(x=>x.n&&!ya.some(y=>y&&misma(y.n,x.n)))}}).filter(x=>x.l.length).sort((a,b)=>rk(a.c)-rk(b.c))}
@@ -104,7 +141,22 @@ const PRIV=/\b(espos[oa]|marido|novi[oa]|pareja|hij[oa]s? (de|menor|mayor)|sus h
 const FE=s=>/^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(s))?str(s):'',PR=h=>({4:'a',7:'m',10:'d'})[h.length];
 const DMA=s=>{s=str(s);return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.split('-').reverse().join('/'):/^\d{2}\/\d{2}\/\d{4}$/.test(s)?s:''};
 const ZID=z=>{z=norm(z);return /secund|segund|terc|clavicul|pecho sup|hombro/.test(z)?'f2':/frente|pecho|principal/.test(z)?'f':/lateral|costado/.test(z)?'l':/manga/.test(z)?'m':/espalda/.test(z)?'e':/short|pantalon/.test(z)?'s':/media/.test(z)?'d':'x'};
-function ficha(j,av){const f={},L=(l,k=6,n=260)=>arr(l).map(x=>T(x,n)).filter(x=>{if(x&&PRIV.test(x)){av.push('se quitó un renglón de vida privada o judicial');return false}return x}).slice(0,k),tx=(s,n)=>{s=T(s,n);if(PRIV.test(s)){const o=s.split(/(?<=\.)\s+/).filter(x=>!PRIV.test(x)).join(' ');av.push('se quitó una oración de vida privada o judicial');return o}return s},U=x=>x&&web(x.url)?[T(x.titulo,120)||new URL(web(x.url)).hostname,web(x.url),FE(x.fecha)||HOY]:null;
+const U=x=>x&&web(x.url)?[T(x.titulo,120)||new URL(web(x.url)).hostname,web(x.url),FE(x.fecha)||HOY]:null;
+/* un contrato: {marca,rubro,desde,hasta,calculado,valor,nota,reemplazo,fuente} */
+function unCt(x,z,av){const n=T(x&&x.marca,60);if(!n||/^(sin |ningun|no tiene|vacante|libre)/i.test(n))return null;const o={...(z?{z}:{}),n},u=U(x.fuente),rb=RUBROS.find(r=>norm(r)===norm(x.rubro));if(z&&rb)o.r=rb;if(/^\d{4}/.test(str(x.desde)))o.d=str(x.desde).slice(0,4);const h=FE(x.hasta);
+ if(h&&!u)av.push(`${n}: «hasta» sin fuente; se guarda sin fecha`);else if(h){o.h=h;o.p=x.calculado===true?'c':PR(h)}if(str(x.valor))o.v=T(x.valor,80);if(str(x.nota))o.o=T(x.nota,180);if(str(x.reemplazo))o.x=T(x.reemplazo,120);if(u)o.u=u;return o}
+const noti=l=>arr(l).filter(x=>x&&str(x.titulo)&&web(x.url)).slice(0,6).map(x=>({f:DMA(x.fecha),t:T(x.titulo,140),u:web(x.url)}));
+/* suma a la ficha de sponsors que ya está lo que apareció al buscar marca por marca; b deja dicho cuándo se buscó.
+   Si la ficha trae un lugar, la app ya no muestra las marcas que la base (bs) tiene ahí: por eso, al sumar un lugar nuevo, entran todas */
+function sumaCt(d0,j,av,bs,us){const d=JSON.parse(JSON.stringify(d0||{})),zs=new Set(arr(d.z).map(x=>x.z)),fue=arr(j.ya_no_estan).map(str).filter(Boolean),sale=x=>x&&fue.some(m=>mIgual(m,x.n)),r={h:0,v:0};d.z=arr(d.z).filter(x=>!sale(x));if(sale(d.k))delete d.k;
+ for(const x of arr(j.contratos)){const k=/indument|tecnic|proveedor|^ropa/.test(norm(x&&x.zona)),y=unCt(x,k?'':ZID(x&&x.zona),av);if(!y)continue;if(!y.u){av.push(`${y.n}: falta la fuente; no se suma`);continue}
+  const i=k?-1:d.z.findIndex(q=>mIgual(q.n,y.n)&&q.z===y.z),v=k?(d.k&&mIgual(d.k.n,y.n)?d.k:null):i<0?null:d.z[i],w={...(v||{}),...y};
+  if(v&&y.h&&!y.o&&/no se public|no encontramos|sin publicar|no public/i.test(str(v.o)))delete w.o;if(v)w.n=v.n;if(k)d.k=w;else if(v)d.z[i]=w;else d.z.push(w);if(y.h&&!(v&&v.h===y.h))r.h++;if(y.v&&!(v&&v.v))r.v++;
+  const dud=arr(d.q).find(q=>y.h&&/no (encontramos|se public)/i.test(q)&&norm(q).includes(norm(y.n)));if(dud&&!Array.isArray(j.dudas))av.push(`la duda «${T(dud,90)}» habla de ${y.n}, que ahora tiene fecha: mandá "dudas" con las que sigan valiendo`)}
+ for(const x of arr(bs.z))if(str(x.n)&&!zs.has(x.z)&&d.z.some(y=>y.z===x.z)&&!d.z.some(y=>mIgual(y.n,x.n))&&!sale(x)){const {s:f,...y}=x;d.z.push({...y,...(us[f]?{u:us[f]}:{})})}
+ for(const m of fue)if(arr(bs.z).some(x=>mIgual(m,x.n)&&!d.z.some(y=>y.z===x.z)))av.push(`${m}: ese lugar solo está en la base de la app y la marca va a seguir a la vista. Sumá la que la reemplazó`);
+ d.z=d.z.slice(0,20);if(Array.isArray(j.dudas))d.q=j.dudas.map(q=>T(q,300)).filter(q=>q&&!PRIV.test(q)).slice(0,5);const nw=noti(j.noticias);if(nw.length)d.nw=[...nw,...arr(d.nw).filter(x=>!nw.some(y=>y.u===x.u))].slice(0,6);d.b=HOY;return {d,r}}
+function ficha(j,av){const f={},L=(l,k=6,n=260)=>arr(l).map(x=>T(x,n)).filter(x=>{if(x&&PRIV.test(x)){av.push('se quitó un renglón de vida privada o judicial');return false}return x}).slice(0,k),tx=(s,n)=>{s=T(s,n);if(PRIV.test(s)){const o=s.split(/(?<=\.)\s+/).filter(x=>!PRIV.test(x)).join(' ');av.push('se quitó una oración de vida privada o judicial');return o}return s};
  f.li=[];for(const x of arr(j.linkedin))if(x&&slug(x.nombre).includes('-')){const y=unLi(x.nombre,x,av);if(y)f.li.push(y)}
  f.personas=arr(j.personas).map(p=>{const P=p.profesion&&typeof p.profesion==='object'?p.profesion:{},src=arr(p.fuentes).filter(x=>x&&web(x.url)).slice(0,14).map(x=>({titulo:T(x.titulo,120)||new URL(web(x.url)).hostname,url:web(x.url)}));const n=T(p.nombre,70);
   if(slug(n).split('-').length<2){av.push(`persona sin nombre y apellido: ${n||'(vacía)'}`);return null}if(!str(p.cargo)||src.length<2){av.push(`${n}: necesita cargo y al menos dos fuentes; no se guarda`);return null}if(!str(p.confirmado))av.push(`${n}: falta «confirmado»`);if('linkedin' in p){const y=unLi(n,p.linkedin,av);if(y)f.li.push(y)}else av.push(`${n}: falta «linkedin» (null si lo buscaste y no apareció)`);
@@ -112,14 +164,16 @@ function ficha(j,av){const f={},L=(l,k=6,n=260)=>arr(l).map(x=>T(x,n)).filter(x=
    profesion:{resumen:tx(P.resumen,320),trabajo:arr(P.trabajo).filter(x=>x&&str(x.que)).slice(0,8).map(x=>({p:T(x.periodo||x.p,40),que:T(x.que,120),d:T(x.donde||x.d,120)})),formacion:L(P.formacion,5,160)},
    gestiones:arr(p.gestiones).filter(x=>x&&str(x.titulo)&&!PRIV.test(str(x.titulo)+' '+str(x.detalle))).slice(0,10).map(x=>({fecha:DMA(x.fecha)||T(x.fecha,10),titulo:T(x.titulo,120),detalle:T(x.detalle,260),url:web(x.url)})),
    negocia:L(p.negocia,6,300),declaraciones:L(p.declaraciones,5,300),lectura:L(p.lectura,5),reunion:L(p.reunion,5),dudas:L(p.dudas,5,340),x:/^\w{2,20}$/.test(str(p.x))?str(p.x):'',fuentes:src}}}).filter(Boolean).slice(0,5);
- const s=j.sponsors&&typeof j.sponsors==='object'?j.sponsors:null;if(s){const it=(x,z)=>{const n=T(x&&x.marca,60);if(!n||/^(sin |ningun|no tiene|vacante|libre)/i.test(n))return null;const o={...(z?{z}:{}),n},u=U(x.fuente),rb=RUBROS.find(r=>norm(r)===norm(x.rubro));if(z&&rb)o.r=rb;if(/^\d{4}/.test(str(x.desde)))o.d=str(x.desde).slice(0,4);const h=FE(x.hasta);
-   if(h&&!u)av.push(`${n}: «hasta» sin fuente; se guarda sin fecha`);else if(h){o.h=h;o.p=x.calculado===true?'c':PR(h)}if(str(x.valor))o.v=T(x.valor,80);if(str(x.nota))o.o=T(x.nota,180);if(str(x.reemplazo))o.x=T(x.reemplazo,120);if(u)o.u=u;return o};
+ const s=j.sponsors&&typeof j.sponsors==='object'?j.sponsors:null;if(s){const it=(x,z)=>unCt(x,z,av);
   const o={t:/^20\d\d(\/\d\d)?$/.test(str(s.temporada))?str(s.temporada):HOY.slice(0,4)},k=s.indumentaria&&it(s.indumentaria);if(k)o.k=k;o.z=arr(s.camiseta).map(x=>x&&it(x,ZID(x.zona))).filter(Boolean).slice(0,16);o.l=arr(s.libres).filter(x=>x&&str(x.zona)).map(x=>({z:ZID(x.zona),o:T(x.nota,180),...(U(x.fuente)?{u:U(x.fuente)}:{})})).slice(0,6);
-  const c=s.comercial;if(c&&slug(c.nombre).includes('-')&&str(c.cargo))o.com={n:T(c.nombre,70),r:T(c.cargo,90),...(U(c.fuente)?{u:U(c.fuente)}:{})};o.nw=arr(s.noticias).filter(x=>x&&str(x.titulo)&&web(x.url)).slice(0,6).map(x=>({f:DMA(x.fecha),t:T(x.titulo,140),u:web(x.url)}));o.q=L(s.dudas,5,300);f.sponsors=o}
+  const c=s.comercial;if(c&&slug(c.nombre).includes('-')&&str(c.cargo))o.com={n:T(c.nombre,70),r:T(c.cargo,90),...(U(c.fuente)?{u:U(c.fuente)}:{})};o.nw=noti(s.noticias);o.q=L(s.dudas,5,300);if(s.contratos_buscados===true)o.b=HOY;else{const m=[o.k,...o.z].filter(x=>x&&!x.h).map(x=>x.n);if(m.length)av.push(`sin vencimiento y sin buscar marca por marca: ${m.join(', ')}. Buscalos y poné "contratos_buscados": true`)}f.sponsors=o}
  return f}
-function revisar(){const car=path.resolve(String(A.revisar)),out=path.join(car,'db'),G=docs(A.gente),S=docs(A.sponsors),man=[],solo=A.clubes&&A.clubes!==true?new Set(String(A.clubes).split(',')):null;if(!fs.existsSync(car))die('no existe la carpeta '+car);fs.mkdirSync(out,{recursive:true});let n=0,np=0,nh=0,nl=0;
+async function revisar(){const car=path.resolve(String(A.revisar)),out=path.join(car,'db'),G=docs(A.gente),S=docs(A.sponsors),man=[],solo=A.clubes&&A.clubes!==true?new Set(String(A.clubes).split(',')):null;if(!fs.existsSync(car))die('no existe la carpeta '+car);fs.mkdirSync(out,{recursive:true});let n=0,np=0,nh=0,nl=0,spo=null;
  for(const f of fs.readdirSync(car).filter(x=>/^[a-z]{2}-[a-z0-9]+\.json$/.test(x)&&(!solo||solo.has(x.slice(0,-5)))).sort()){const id=f.slice(0,-5),av=[];let j;try{j=JSON.parse(fs.readFileSync(path.join(car,f),'utf8'))}catch(e){console.log(`${id}: JSON inválido (${e.message}). Corregilo.`);continue}if(j.id!==id){console.log(`${id}: el campo "id" no coincide. Corregilo.`);continue}
   const F=ficha(j,av),at=Date.now(),put=(col,d,o,t=at)=>{const p=path.join(out,`${col}_${id}.json`);fs.writeFileSync(p,JSON.stringify({id,at:t,by:'investigacion',data:d}));man.push({op:'set',path:`${col}/${id}`,file_path:p,...(o[id]&&o[id].version?{ifVersion:o[id].version}:{})})};
+  /* solo contratos de un club ya investigado: se suman a su ficha de sponsors y lo demás queda como está */
+  if(Array.isArray(j.contratos)&&!F.sponsors){const g=S[id];if(!g){console.log(`${id}: todavía no tiene ficha; los contratos van en "sponsors". Corregilo.`);continue}if(!spo)spo=(await (await abrir())('base')).meta.spo||{c:{},u:[]};const c=sumaCt(g.data.data,j,av,spo.c[id]||{},spo.u);put('sponsors',c.d,S);nh+=c.r.h;n++;
+   console.log(`${id}: ${c.r.h} vencimientos y ${c.r.v} montos nuevos; en la ficha quedan ${[c.d.k,...c.d.z].filter(x=>x&&!x.h).length} sin fecha${av.length?`\n   - ${[...new Set(av)].join('\n   - ')}`:''}`);if(!F.li.length&&!Array.isArray(j.personas))continue;n--;av.length=0}
   /* las personas de la ficha anterior que no se tocaron se conservan */
   /* si no salió nada, la ficha se guarda igual, vacía: así el club cuenta como investigado y no vuelve a salir en la próxima corrida */
   if(Array.isArray(j.personas)){const ks=new Set(F.personas.map(p=>p.k)),D0=(G[id]||{data:{}}).data.data||{},fue=arr(j.salieron).map(str).filter(Boolean),queda=p=>p&&!fue.some(n=>misma(n,p.n)),old=arr(D0.personas).filter(p=>queda(p)&&p.k&&!ks.has(p.k)&&!F.personas.some(q=>misma(q.n,p.n))),li=sumaLi(arr(D0.li).filter(queda),F.li);put('gente',{personas:[...F.personas,...old].slice(0,8),...(li.length?{li}:{})},G);np+=F.personas.length}
@@ -129,4 +183,4 @@ function revisar(){const car=path.resolve(String(A.revisar)),out=path.join(car,'
    put('sponsors',F.sponsors,S);nh+=[F.sponsors.k,...F.sponsors.z].filter(x=>x&&x.h).length}n++;if(Array.isArray(j.personas))nl+=F.li.filter(x=>x.u).length;
   console.log(`${id}: ${F.personas.length} personas${Array.isArray(j.personas)?'':' (falta el campo «personas»)'}${F.sponsors?'':' (falta el campo «sponsors»)'}, ${F.sponsors?F.sponsors.z.length+(F.sponsors.k?1:0):0} contratos${av.length?`\n   - ${[...new Set(av)].join('\n   - ')}`:''}`)}
  fs.writeFileSync(path.join(out,'manifiesto.json'),JSON.stringify(man));console.log(`LISTO: ${n} clubes, ${np} personas, ${nh} vencimientos con fuente, ${nl} enlaces de LinkedIn. Archivos para la base: ${path.join(out,'manifiesto.json')}`)}
-if(A.revisar)revisar();else if(A.lista)await lista();else die('usá --lista o --revisar (ver la cabecera del archivo)');
+if(A.revisar)await revisar();else if(A.lista)await lista();else die('usá --lista o --revisar (ver la cabecera del archivo)');
